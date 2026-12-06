@@ -3874,13 +3874,16 @@ function brushNow(){return state.brush||LIBERE[state.act]||null;}
    oggi e' qui sotto. */
 /* 6 dicembre: "per il ripasso voglio che di default prenda le 2 materie
    piu' frequenti visto che non faccio mai 3 ripassi di materie
-   contemporaneamente in 1 settimana". Quindi di base un ripasso libero va a
-   meta' fra le due materie che hanno piu' mezz'ore in piano quella
-   settimana (a pari merito, in ordine di nome), e se ce n'e' una sola tutto
-   a lei; la base segue ancora la griglia. Quando scegli tu, nel riquadro o
-   nella barra, si salva nel blocco l'elenco delle materie accese (mi), e da
-   li' vale quello. I ripassi divisi prima di oggi (mx, le spente) restano
-   come li avevi lasciati: tutte le materie della settimana tranne quelle. */
+   contemporaneamente in 1 settimana", e poi: "o seleziono io le materie o
+   di default seleziona le 2 che sono presenti di piu'. Questo solo quando
+   devo cliccare il ripasso per metterlo in nuovo slot". Quindi conta solo
+   quando dipingi un ripasso nuovo: se nella riga "Ripasso di" hai acceso
+   delle materie vanno quelle, se no le due con piu' mezz'ore in piano nella
+   settimana del blocco (a pari merito, in ordine di nome; una sola se ce
+   n'e' una sola). La scelta si salva nel blocco come elenco delle materie
+   accese (mi) e da li' non cambia piu' da sola. I ripassi che erano gia' in
+   griglia restano come erano: tutte le materie della settimana, tranne
+   quelle spente (mx). */
 const RIP_BASE=2;
 const ripLibero=v=>!!(v&&v.i===GENID&&v.a==="RIP");
 const scelte=v=>(ripLibero(v)&&Array.isArray(v.mi))?v.mi:null;
@@ -3916,19 +3919,19 @@ function divisoFra(v,dt,pre,memo){
   const s=scelte(v);
   if(s)return s.filter(id=>m[id]&&m[id].kind!=="g");
   const kk=pre+iso(monday(parse(dt)));
+  const tutte=memo[kk]||(memo[kk]=materieDellaSettimana(dt,pre));
   const x=esclusi(v);
-  if(x.length){
-    const tutte=memo[kk]||(memo[kk]=materieDellaSettimana(dt,pre));
-    return tutte.filter(id=>x.indexOf(id)<0);
-  }
-  const top=memo["$f"+kk]||(memo["$f"+kk]=piuFrequenti(dt,pre,m));
-  return top.slice(0,RIP_BASE).sort((a,b)=>m[a].name.localeCompare(m[b].name));
+  return tutte.filter(id=>x.indexOf(id)<0);
+}
+/* le materie di base di un ripasso nuovo dipinto in quel giorno */
+function ripBase(dateIso){
+  const m=map();
+  return piuFrequenti(dateIso,PRE(),m).slice(0,RIP_BASE).sort((a,b)=>m[a].name.localeCompare(m[b].name));
 }
 /* Le materie della settimana di quel giorno, dalla piu' frequente: quante
    mezz'ore ha ognuna in piano, contando anche i ripassi che vanno a lei per
-   scelta (non quelli di base, che dipendono proprio da questo conto). Tutta
-   la giornata, non solo la fascia a schermo: la divisione non deve cambiare
-   se restringi la vista. */
+   scelta. Tutta la giornata, non solo la fascia a schermo: la scelta non
+   deve dipendere da quanto della giornata stai guardando. */
 function piuFrequenti(dateIso,pre,m){
   m=m||map();pre=pre||PRE();
   const lun=monday(parse(dateIso)),n={};
@@ -4647,7 +4650,7 @@ function status(){
   if(!state.brush||!m[state.brush]){
     const di=(state.ripMi||[]).filter(id=>m[id]);
     el.innerHTML=state.act==="RIP"
-      ? "<b>RIPASSO</b> · "+(di.length?di.map(id=>m[id].short||m[id].name).join(", "):"le due materie che hai di più nella settimana")+clip
+      ? "<b>RIPASSO</b> · "+(di.length?di.map(id=>m[id].short||m[id].name).join(", "):"le due materie più presenti nella settimana")+clip
       : LIBERE[state.act]&&state.act!=="RIP"
         ? "<b>"+actOf(state.act).n.toUpperCase()+"</b>"+clip
         : clip;
@@ -7442,11 +7445,16 @@ function drawDay(dateIso,scope){
 }
 
 /* quello che dipinge il pennello: un ripasso libero porta con se' le
-   materie scelte nella riga "Ripasso di"; senza scelta vale la base, le due
-   materie piu' frequenti della settimana */
+   materie scelte nella riga "Ripasso di"; senza scelta, le due materie
+   piu' presenti nella settimana del blocco (le decide put, che sa il
+   giorno, una volta per settimana e per pennellata: cosi' il ripasso appena
+   dipinto non sposta il conto a meta' gesto) */
 function pennello(brush){
   const v={i:brush,a:state.act};
-  if(brush===GENID&&state.act==="RIP"&&state.ripMi&&state.ripMi.length)v.mi=state.ripMi.slice();
+  if(brush===GENID&&state.act==="RIP"){
+    if(state.ripMi&&state.ripMi.length)v.mi=state.ripMi.slice();
+    else v.base={};
+  }
   return v;
 }
 /* ---------- scrittura ---------- */
@@ -7471,7 +7479,13 @@ function put(td,lane){
       }else{
         while(arr.length<L)arr.push(null);
         arr[L]={i:val.i,a:val.a};
-        if(Array.isArray(val.mi))arr[L].mi=val.mi.slice();else if(val.mx)arr[L].mx=val.mx.slice();
+        let mi=val.mi;
+        if(val.base){
+          const w=iso(monday(parse(td.dataset.date)));
+          mi=val.base[w]||(val.base[w]=ripBase(td.dataset.date));
+          if(!mi.length)mi=null;          /* settimana vuota: segue la griglia */
+        }
+        if(Array.isArray(mi))arr[L].mi=mi.slice();else if(val.mx)arr[L].mx=val.mx.slice();
         setAt(k,arr);
       }
     }
@@ -7618,20 +7632,17 @@ function ripassoMaterie(el,r){
   const box=document.createElement("div");box.className="ripmm";
   box.innerHTML="<span>Il ripasso va a</span>";
   const p=propRipasso(v,r.date);
-  chipsMaterie(box,p.prop,p.spente,id=>ripassoSegna(r,id),"nessuna materia in piano questa settimana",
-    p.base?"di base le due che hai di più in piano questa settimana":"");
+  chipsMaterie(box,p.prop,p.spente,id=>ripassoSegna(r,id),"nessuna materia in piano questa settimana");
   el.appendChild(box);
 }
 /* Le proposte per un ripasso: le materie della sua settimana, piu' quelle a
-   cui va gia' se non ci sono; spente quelle a cui non va. base: nessuna
-   scelta fatta, vale la regola delle due piu' frequenti. */
+   cui va gia' se non ci sono; spente quelle a cui non va. */
 function propRipasso(v,dt){
   const m=map(),fra=fraRip(v,dt,null,null,m)||[];
   const prop=materieDellaSettimana(dt);
   fra.forEach(id=>{if(prop.indexOf(id)<0&&m[id])prop.push(id);});
   prop.sort((a,b)=>m[a].name.localeCompare(m[b].name));
-  return {prop:prop,spente:prop.filter(id=>fra.indexOf(id)<0),
-    base:ripLibero(v)&&!scelte(v)&&!esclusi(v).length};
+  return {prop:prop,spente:prop.filter(id=>fra.indexOf(id)<0)};
 }
 /* I pulsanti delle materie, uno per proposta, acceso se non e' spento.
    Sotto, quanto prende ognuna. Li usano la barra, il riquadro del blocco e
@@ -7653,7 +7664,7 @@ function chipsMaterie(box,prop,spente,cambia,vuoto,poi,nessuna){
     box.appendChild(b);
   });
   if(prop.length)nota((n===0?(nessuna||"tutte spente: resta un ripasso libero")
-    :n===1?"tutto a lei":parteDi(n)+" ciascuna"+(n===prop.length&&n>2?", fra tutte quelle in piano":""))+
+    :n===1?"tutto a lei":parteDi(n)+" ciascuna"+(n===prop.length?", fra tutte quelle in piano":""))+
     (poi&&n>0?" · "+poi:""));
 }
 /* ---------- il riquadro sul blocco ----------
@@ -7677,12 +7688,11 @@ function disegnaRipMm(){
   const v=at(ck(ripPop.date,ripPop.start))[ripPop.lane];
   if(!ripLibero(v)&&!ripDiMateria(v)){chiudiRipMm();return;}
   const p=propRipasso(v,ripPop.date);
-  pop.innerHTML='<p class="mmt"><b>Fra quali materie si divide?</b> Di base fra le due '+
-    "che hai di più in piano questa settimana, in parti uguali. Accendi quelle che ripassi, spegni le altre.</p>";
+  pop.innerHTML='<p class="mmt"><b>Fra quali materie si divide?</b> In parti uguali fra quelle '+
+    "accese. Accendi quelle che ripassi, spegni le altre.</p>";
   const box=document.createElement("div");box.className="ripmm";
   chipsMaterie(box,p.prop,p.spente,id=>{ripassoSegna(ripPop,id);disegnaRipMm();},
-    "Questa settimana non hai materie in piano: appena ne metti una, il ripasso va a lei.",
-    p.base?"di base":"");
+    "Questa settimana non hai materie in piano: appena ne metti una, il ripasso va a lei.");
   pop.appendChild(box);
   const ok=document.createElement("div");ok.className="mmok";
   const b=document.createElement("button");b.className="btn";b.type="button";b.textContent="Fatto";
@@ -7705,8 +7715,8 @@ document.addEventListener("keydown",e=>{
 },true);
 /* La riga "Ripasso di" sotto le attivita': con Ripasso scelto e nessuna
    materia, le materie che accendi qui sono quelle a cui vanno i ripassi che
-   dipingi. Spente tutte vale la base: le due piu' frequenti della settimana
-   del blocco. Accesa una sola, il ripasso dipinto e' lo stesso che dipingi
+   dipingi. Spente tutte, il ripasso nuovo va alle due piu' presenti nella
+   settimana in cui lo metti. Accesa una sola, il ripasso dipinto e' lo stesso che dipingi
    scegliendo quella materia e poi Ripasso. */
 function ripassoDi(){
   const sec=document.getElementById("tools");if(!sec)return;
@@ -7722,7 +7732,7 @@ function ripassoDi(){
     if(i>=0)state.ripMi.splice(i,1);else state.ripMi.push(id);
     save();ripassoDi();status();
   },"metti in griglia una materia per poterla scegliere qui","",
-  "nessuna scelta: le due che hai di più nella settimana");
+  "nessuna scelta: le due più presenti nella settimana dove lo metti");
 }
 /* le materie (non le voci di servizio) con almeno una mezz'ora nel periodo
    aperto, in ordine di nome */

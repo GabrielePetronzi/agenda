@@ -3807,27 +3807,35 @@
     if(!riga||!c0)return "con Ripasso scelto non c'e' la riga Ripasso di";
     if(accesa)return "nella riga Ripasso di le materie partono accese: di base non se ne sceglie nessuna";
     return (dipinto&&dipinto.i===GENID&&fraD===it[1].id)?true:"il ripasso dipinto va a "+fraD+" "+JSON.stringify(dipinto);});
-  /* 6 dicembre: "per il ripasso voglio che di default prenda le 2 materie
-     piu' frequenti" */
-  t("di base il ripasso libero va alle due materie piu' frequenti della settimana",function(){
+  /* 6 dicembre: "o seleziono io le materie o di default seleziona le 2 che
+     sono presenti di piu'. Questo solo quando devo cliccare il ripasso per
+     metterlo in nuovo slot" */
+  t("un ripasso nuovo va alle due materie piu' presenti, quelli gia' in griglia restano",function(){
     pulisci();apri();clearSel();
-    placeRun(G[0],H0,{i:GENID,a:"RIP",len:2},0);
+    var pennello=state.brush,att=state.act,prima=state.ripMi;
+    placeRun(G[0],H0,{i:GENID,a:"RIP",len:2},0);          /* gia' in griglia */
     placeRun(G[1],H0,{i:it[0].id,a:"SCH",len:4},0);
     placeRun(G[2],H0,{i:it[1].id,a:"LET",len:1},0);
     placeRun(G[3],H0,{i:it[2].id,a:"ESE",len:3},0);render();
-    var c=countAll(),q=[it[0],it[1],it[2]].map(function(o){return (c[o.id]||{}).RIP||0;});
-    if(q[0]!==1||q[1]!==0||q[2]!==1)return "un'ora di ripasso va "+JSON.stringify(q)+" (attese mezz'ora alla prima e alla terza, niente alla meno frequente)";
-    /* si accende la terza: va a tutte e tre, e la scelta resta nel blocco */
-    selezionaSolo(Object.assign({},runAt(G[0],H0,0),{len:1}));
-    var b=document.querySelector('#selbar .ripmm button[data-mm="'+it[1].id+'"]');
-    if(!b){clearSel();return "nella barra non c'e' la materia meno frequente da accendere";}
-    if(b.getAttribute("aria-pressed")==="true"){clearSel();return "la materia meno frequente parte accesa";}
-    b.click();clearSel();
-    var fra=divisoFra(at(ck(G[0],H0+1))[0],G[0]).length;
+    var vecchio=divisoFra(at(ck(G[0],H0))[0],G[0]).length;
+    var dipingi=function(d){
+      var td=document.querySelector('td.c[data-date="'+d+'"][data-h="'+(H0+6)+'"]');
+      td.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+      return at(ck(d,H0+6)).filter(Boolean).find(function(v){return v.a==="RIP";});};
+    state.brush=null;state.ripMi=[];pickAct("RIP");
+    var nuovo=dipingi(G[4]);
+    /* scelte a mano nella riga: vanno quelle */
+    state.ripMi=[it[1].id];
+    var scelto=dipingi(G[5]);
     /* la base non dipende da quanta giornata e' a schermo */
-    setDayRange(12,24);var stretta=divisoFra({i:GENID,a:"RIP"},G[0]).sort().join();apri();
-    if(stretta!==[it[0].id,it[2].id].sort().join())return "con la giornata ristretta la base cambia: "+stretta;
-    return fra===3?true:"accesa la terza, il ripasso va a "+fra+" materie (attese 3)";});
+    setDayRange(12,24);var stretta=ripBase(G[0]).slice().sort().join();apri();
+    state.ripMi=prima;state.brush=pennello;state.act=att;tools();status();clearSel();
+    if(vecchio!==3)return "il ripasso che era gia' in griglia va a "+vecchio+" materie (attese 3, come prima)";
+    if(!nuovo)return "il ripasso nuovo non e' stato dipinto";
+    var fn=(scelte(nuovo)||[]).slice().sort().join();
+    if(fn!==[it[0].id,it[2].id].sort().join())return "il ripasso nuovo va a "+fn+" (attese le due piu' presenti)";
+    if(!scelto||(scelte(scelto)||[]).join()!==it[1].id)return "con la materia scelta nella riga il ripasso va a "+JSON.stringify(scelto);
+    return stretta===[it[0].id,it[2].id].sort().join()?true:"con la giornata ristretta la base cambia: "+stretta;});
   /* 6 dicembre: "se premo una materia e clicco ripasso sia la stessa cosa
      anche visivamente come slot oltre che a logica se premo ripasso senza
      nessuna materia selezionata e poi premo la materia" */
