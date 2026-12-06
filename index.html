@@ -3059,7 +3059,7 @@ function blocchiCalendario(){
     const pulito=x=>String(x).replace(/[^A-Za-z0-9]/g,"_");
     return {uid:"agenda-"+pulito(r.pre)+r.dt+"-"+r.start+"-"+r.lane+"-"+pulito(r.v.i)+"-"+r.v.a+"@agenda",
       date:r.dt,start:r.start,len:r.len,lane:r.lane,i:r.v.i,a:r.v.a,titolo:tit,
-      nota:r.v.n||"",fatte:r.fatte,spunte:r.spunte,pre:r.pre,mx:r.v.mx};
+      nota:r.v.n||"",fatte:r.fatte,spunte:r.spunte,pre:r.pre,mx:r.v.mx,mi:r.v.mi};
   });
 }
 /* l'ora di una mezz'ora, in UTC come la vuole il formato: cosi' l'ora
@@ -3205,7 +3205,7 @@ function calApplica(r,blocchi){
     return calNelPrefisso(b.pre,()=>{
       clearRun(b.date,b.start,b.len,b.lane);
       const L=corsiaPerArrivo(dove.date,dove.slot,len,null);
-      const r2={i:b.i,a:b.a,n:b.nota||undefined,mx:b.mx,len:len};
+      const r2={i:b.i,a:b.a,n:b.nota||undefined,mx:b.mx,mi:b.mi,len:len};
       if(L<0){placeRun(b.date,b.start,Object.assign({},r2,{len:b.len}),b.lane);return false;}
       placeRun(dove.date,dove.slot,r2,L);
       return true;
@@ -3870,10 +3870,40 @@ function brushNow(){return state.brush||LIBERE[state.act]||null;}
    hai in piano quella settimana, e la divisione segue la griglia: togli una
    materia dalla settimana e la sua parte passa alle altre. Quello che si
    salva nel blocco e' solo cosa hai spento (mx): spente tutte, il ripasso
-   resta libero come una volta. */
+   resta libero come una volta. Valeva fino al 6 dicembre: la regola di
+   oggi e' qui sotto. */
+/* 6 dicembre: "per il ripasso voglio che di default prenda le 2 materie
+   piu' frequenti visto che non faccio mai 3 ripassi di materie
+   contemporaneamente in 1 settimana". Quindi di base un ripasso libero va a
+   meta' fra le due materie che hanno piu' mezz'ore in piano quella
+   settimana (a pari merito, in ordine di nome), e se ce n'e' una sola tutto
+   a lei; la base segue ancora la griglia. Quando scegli tu, nel riquadro o
+   nella barra, si salva nel blocco l'elenco delle materie accese (mi), e da
+   li' vale quello. I ripassi divisi prima di oggi (mx, le spente) restano
+   come li avevi lasciati: tutte le materie della settimana tranne quelle. */
+const RIP_BASE=2;
 const ripLibero=v=>!!(v&&v.i===GENID&&v.a==="RIP");
-const esclusi=v=>(ripLibero(v)&&Array.isArray(v.mx))?v.mx:[];
-const chiaveEscl=v=>esclusi(v).slice().sort().join();
+const scelte=v=>(ripLibero(v)&&Array.isArray(v.mi))?v.mi:null;
+const esclusi=v=>(ripLibero(v)&&!scelte(v)&&Array.isArray(v.mx))?v.mx:[];
+const chiaveEscl=v=>{const s=scelte(v);return s?"+"+s.slice().sort().join():esclusi(v).slice().sort().join();};
+/* Un ripasso dipinto con una materia scelta e lo stesso ripasso libero
+   mandato tutto a quella materia sono la stessa cosa (6 dicembre: "voglio
+   che se premo una materia e clicco ripasso sia la stessa cosa anche
+   visivamente"): le ore vanno a lei in tutti e due i casi, e in griglia si
+   disegnano uguali. */
+const ripDiMateria=(v,m)=>{if(!v||v.a!=="RIP"||v.i===GENID)return false;m=m||map();return !!(m[v.i]&&m[v.i].kind!=="g");};
+/* fra chi va un ripasso, libero o con la materia; null se non e' un ripasso */
+function fraRip(v,dt,pre,memo,m){
+  if(ripLibero(v))return divisoFra(v,dt,pre,memo);
+  return ripDiMateria(v,m)?[v.i]:null;
+}
+/* i campi della divisione da portarsi dietro quando un blocco si copia */
+function campiRip(v){
+  const e={};
+  if(scelte(v))e.mi=v.mi.slice();
+  else if(esclusi(v).length)e.mx=v.mx.slice();
+  return e;
+}
 /* il prefisso (piano, anno, periodo) di una chiave di mezz'ora */
 function preDi(k){const p=k.split(".");return p.slice(0,-2).join(".")+".";}
 /* le materie fra cui va un ripasso libero: quelle della sua settimana,
@@ -3882,10 +3912,37 @@ function preDi(k){const p=k.split(".");return p.slice(0,-2).join(".")+".";}
 function divisoFra(v,dt,pre,memo){
   if(!ripLibero(v)||!dt)return [];
   pre=pre||PRE();memo=memo||{};
+  const m=memo.$m||(memo.$m=map());
+  const s=scelte(v);
+  if(s)return s.filter(id=>m[id]&&m[id].kind!=="g");
   const kk=pre+iso(monday(parse(dt)));
-  const tutte=memo[kk]||(memo[kk]=materieDellaSettimana(dt,pre));
   const x=esclusi(v);
-  return tutte.filter(id=>x.indexOf(id)<0);
+  if(x.length){
+    const tutte=memo[kk]||(memo[kk]=materieDellaSettimana(dt,pre));
+    return tutte.filter(id=>x.indexOf(id)<0);
+  }
+  const top=memo["$f"+kk]||(memo["$f"+kk]=piuFrequenti(dt,pre,m));
+  return top.slice(0,RIP_BASE).sort((a,b)=>m[a].name.localeCompare(m[b].name));
+}
+/* Le materie della settimana di quel giorno, dalla piu' frequente: quante
+   mezz'ore ha ognuna in piano, contando anche i ripassi che vanno a lei per
+   scelta (non quelli di base, che dipendono proprio da questo conto). Tutta
+   la giornata, non solo la fascia a schermo: la divisione non deve cambiare
+   se restringi la vista. */
+function piuFrequenti(dateIso,pre,m){
+  m=m||map();pre=pre||PRE();
+  const lun=monday(parse(dateIso)),n={};
+  for(let d=0;d<7;d++){
+    const k=pre+iso(addDays(lun,d))+".";
+    for(let sl=0;sl<24*PERQ;sl++)(state.cells[k+sl]?at(k+sl):[]).forEach(v=>{
+      if(!v)return;
+      if(m[v.i]&&m[v.i].kind!=="g"){n[v.i]=(n[v.i]||0)+1;return;}
+      const s=scelte(v);if(!s)return;
+      const ok=s.filter(id=>m[id]&&m[id].kind!=="g");
+      ok.forEach(id=>{n[id]=(n[id]||0)+1/ok.length;});
+    });
+  }
+  return Object.keys(n).sort((a,b)=>n[b]-n[a]||m[a].name.localeCompare(m[b].name));
 }
 /* a chi va una mezz'ora e per quanto: [[materia,peso]], i pesi fanno uno */
 function quote(v,dt,pre,memo){
@@ -4588,9 +4645,9 @@ function status(){
   /* dice solo cosa stai per dipingere; a riposo tace */
   if(state.erase){el.innerHTML="<b>CANCELLA</b> · Esc per uscire"+clip;return;}
   if(!state.brush||!m[state.brush]){
-    const tranne=(state.ripMx||[]).filter(id=>m[id]);
+    const di=(state.ripMi||[]).filter(id=>m[id]);
     el.innerHTML=state.act==="RIP"
-      ? "<b>RIPASSO</b> · "+(tranne.length?"tranne "+tranne.map(id=>m[id].short||m[id].name).join(", "):"tutte le materie della settimana")+clip
+      ? "<b>RIPASSO</b> · "+(di.length?di.map(id=>m[id].short||m[id].name).join(", "):"le due materie che hai di più nella settimana")+clip
       : LIBERE[state.act]&&state.act!=="RIP"
         ? "<b>"+actOf(state.act).n.toUpperCase()+"</b>"+clip
         : clip;
@@ -4715,7 +4772,7 @@ function copyWeek(p){
    gia' fatta — o col lavoro che non si spuntava piu'. */
 function fresco(v){
   if(!v)return v;
-  const e={i:v.i,a:v.a};if(v.n)e.n=v.n;if(esclusi(v).length)e.mx=v.mx.slice();return e;
+  const e={i:v.i,a:v.a};if(v.n)e.n=v.n;return Object.assign(e,campiRip(v));
 }
 function pasteWeek(p){
   if(!state.clip)return;
@@ -5078,7 +5135,11 @@ function slotDiOggi(act,mat,solo){
 function slotDelGiorno(d,ora,act,mat,solo){
   const tutti=runsOf(d).filter(r=>(act?r.v.a===act:!daSola(r.v.a))&&!vero(r.v))
     .sort((a,b)=>a.start-b.start||a.lane-b.lane);
-  const suoi=mat?tutti.filter(r=>r.v.i===mat):tutti;
+  /* Della materia scelta e' anche il ripasso libero che va a lei: con la
+     materia e Ripasso, Avvia trova tutti e due (6 dicembre: "sia la stessa
+     cosa ... oltre che a logica"). */
+  const suaMat=r=>r.v.i===mat||(r.v.a==="RIP"&&(divisoFra(r.v,d)||[]).indexOf(mat)>=0);
+  const suoi=mat?tutti.filter(suaMat):tutti;
   const rs=(suoi.length||solo)?suoi:tutti;
   if(!rs.length)return null;
   /* Prima quello che copre adesso. Se non c'e', quello cominciato piu' di
@@ -5091,7 +5152,9 @@ function slotDelGiorno(d,ora,act,mat,solo){
   const r=rs.find(x=>ora>=x.start&&ora<x.start+x.len)||
           passati[passati.length-1]||
           rs.find(x=>x.start>=ora)||rs[0];
-  return {date:d,start:r.start,lane:r.lane,len:r.len,a:r.v.a,i:r.v.i};
+  /* la materia della sessione resta quella scelta anche su un ripasso
+     libero che va a lei, cosi' il timer non salta poi su un'altra */
+  return {date:d,start:r.start,lane:r.lane,len:r.len,a:r.v.a,i:(mat&&rs===suoi&&r.v.i!==mat)?mat:r.v.i};
 }
 /* Il timer si cerca il blocco da solo: uno di questa attivita', oggi, con
    ancora qualcosa da fare. Prima questa ricerca stava in un punto solo, la
@@ -5120,13 +5183,17 @@ function agganciaDaSolo(r){
    stessa attivita'. */
 function pomStart(act,linked){
   const b0=linked&&linked.length?at(ck(linked[0].date,linked[0].start))[linked[0].lane]:null;
+  /* un ripasso libero che va a una materia sola e' di quella materia, come
+     il ripasso dipinto con lei */
+  const f0=b0?divisoFra(b0,linked[0].date):[];
+  const mat0=b0?(f0.length===1?f0[0]:b0.i):null;
   /* 26 novembre: "non posso avviare il timer se non ci sono blocchi da
      fare: devo prima metterli, e poi avviare il timer". Prima partiva lo
      stesso e si cercava il blocco strada facendo. Ora serve un blocco con
      ancora qualcosa da fare: quello dato, o quello che si trova oggi per
      quest'attivita' (e materia). Se non c'e', il timer non parte e quello
      che gira, se gira, resta com'e'. */
-  const prova={act:act,linked:linked&&linked.length?linked.slice():null,mat:(b0&&b0.i)||null};
+  const prova={act:act,linked:linked&&linked.length?linked.slice():null,mat:mat0};
   if(!(prova.linked||[]).some(b=>restaDelBlocco(b)))agganciaDaSolo(prova);
   if(!(prova.linked||[]).some(b=>restaDelBlocco(b))){
     toast("Prima metti un blocco di "+actOf(act).n.toLowerCase()+" da fare: nessun blocco disponibile");
@@ -5136,7 +5203,7 @@ function pomStart(act,linked){
   const c=pomConf(act);
   state.pomRun={act:act,phase:"work",cycle:1,base:0,
     ends:Date.now()+c.s*60000,paused:null,linked:linked||null,
-    autoAg:(linked&&linked.length)?0:1,mat:(b0&&b0.i)||null,
+    autoAg:(linked&&linked.length)?0:1,mat:mat0,
     dove:{piano:state.piano||PIANO_BASE,year:state.year,ctx:state.ctx},t0:Date.now()};
   agganciaDaSolo(state.pomRun);
   save();pomRender();pomLoop();redrawLinked();
@@ -5975,7 +6042,7 @@ function spostaArretrati(){
     const v=at(ck(b.date,b.start))[b.lane];if(!v)return;
     const posto=cercaPosto(b,tetto);
     if(!posto){fermi++;return;}
-    const copia={i:v.i,a:v.a,len:b.len,mx:esclusi(v).length?v.mx:undefined};if(v.n)copia.n=v.n;
+    const copia=Object.assign({i:v.i,a:v.a,len:b.len},campiRip(v));if(v.n)copia.n=v.n;
     clearRun(b.date,b.start,b.len,b.lane);
     placeRun(posto.date,posto.start,copia,0);
     if(!primo)primo=posto;
@@ -6520,7 +6587,7 @@ function doRepeat(){
     runs.forEach(r=>{
       for(let k=1;k<=n;k++){
         placeRun(iso(addDays(parse(r.date),7*k)),r.start,
-          {i:r.i,a:r.a,n:r.n,mx:r.mx,len:r.len},null);
+          {i:r.i,a:r.a,n:r.n,mx:r.mx,mi:r.mi,len:r.len},null);
       }
     });
     afterEdit("Ripetuti su "+n+(n===1?" settimana":" settimane"));
@@ -6822,7 +6889,7 @@ function runsOf(dateIso){
 function runAt(dateIso,slot,lane){
   const r=runsOf(dateIso).find(x=>x.lane===lane&&slot>=x.start&&slot<x.start+x.len);
   if(!r)return null;
-  return {i:r.v.i,a:r.v.a,n:r.v.n,done:r.v.done,m:r.v.m,mx:esclusi(r.v).length?r.v.mx:undefined,lane:lane,start:r.start,len:r.len,date:dateIso};
+  return {i:r.v.i,a:r.v.a,n:r.v.n,done:r.v.done,m:r.v.m,mx:esclusi(r.v).length?r.v.mx:undefined,mi:scelte(r.v)?r.v.mi.slice():undefined,lane:lane,start:r.start,len:r.len,date:dateIso};
 }
 function anyRunAt(dateIso,slot){
   const rs=runsOf(dateIso).filter(x=>slot>=x.start&&slot<x.start+x.len);
@@ -6867,7 +6934,7 @@ function placeRun(dateIso,start,r,lane){
     const key=ck(dateIso,sl),arr=at(key).slice();
     const e={i:r.i,a:r.a};
     if(k===0&&r.n)e.n=r.n;
-    if(r.i===GENID&&r.a==="RIP"&&r.mx&&r.mx.length)e.mx=r.mx.slice();
+    if(r.i===GENID&&r.a==="RIP"){if(Array.isArray(r.mi))e.mi=r.mi.slice();else if(r.mx&&r.mx.length)e.mx=r.mx.slice();}
     if(r.done){e.done=1;if(r.m)e.m=1;}
     while(arr.length<L)arr.push(null);
     arr[L]=e;
@@ -7260,8 +7327,11 @@ function drawDay(dateIso,scope){
         (!run&&avviaQui&&avviaQui.date===dateIso&&avviaQui.lane===r.lane&&avviaQui.start===r.start?" avviaqui":"");
       bl.dataset.lane=r.lane;bl.dataset.start=r.start;bl.dataset.date=dateIso;
       bl.dataset.att=r.v.a;
-      const fra=ripLibero(r.v)?divisoFra(r.v,dateIso,PRE(),memoD):null;
+      const fra=fraRip(r.v,dateIso,PRE(),memoD,m);
       if(fra)bl.dataset.mm=fra.length;
+      /* il ripasso dipinto con una materia ha la testa del ripasso libero:
+         "RIPASSO" sopra, la materia sotto, come quello mandato a lei */
+      const oT=ripDiMateria(r.v,m)?m[GENID]:o;
       /* Il riempimento dice l'attività, la barra dice la materia. Non è un
          capriccio: il colore categorico regge fino a otto-dieci valori, e le
          attività sono otto e resteranno otto, mentre le materie sono venti e
@@ -7328,7 +7398,7 @@ function drawDay(dateIso,scope){
         }
       }
       /* il nome intero dove ci sta, se no quello corto (motivi() decide) */
-      const lungo=o.name.toUpperCase(),corto=o.short.toUpperCase();
+      const lungo=oT.name.toUpperCase(),corto=oT.short.toUpperCase();
       const testa='<b data-lungo="'+lungo.replace(/"/g,"&quot;")+'" data-corto="'+corto.replace(/"/g,"&quot;")+'">'+corto+"</b>"+corpo;
       bl.innerHTML='<span class="tick" role="button" aria-label="Segna come fatto"></span>'+
         "<em>"+(striscia?testa
@@ -7336,10 +7406,10 @@ function drawDay(dateIso,scope){
         "</em>"+'<span class="rsz"></span><span class="rsz su"></span>';
       /* con Cancella acceso il fumetto del browser starebbe sotto l'etichetta
          rossa e direbbe un'altra cosa: l'intero blocco invece della mezz'ora */
-      if(!state.erase)bl.title=o.name+" · "+(mmB?"diviso fra "+mmB.map(id=>(m[id]||{}).name||"?").join(", "):a.n)+" · "+slotTime(r.start)+"–"+slotTime(r.start+r.len)+
+      if(!state.erase)bl.title=oT.name+" · "+(mmB?"diviso fra "+mmB.map(id=>(m[id]||{}).name||"?").join(", "):a.n)+" · "+slotTime(r.start)+"–"+slotTime(r.start+r.len)+
         (r.v.n?" ("+r.v.n+")":"")+(r.v.done?(!vero(r.v)?" · spuntato a mano, non conta":" · fatto"):"");
       td.setAttribute("aria-label",
-        (td.dataset.lab||"")+" — "+o.name+", "+a.n+", fino alle "+
+        (td.dataset.lab||"")+" — "+oT.name+(mmB?" di "+mmB.map(id=>(m[id]||{}).name||"?").join(", "):"")+", "+a.n+", fino alle "+
         slotTime(r.start+r.len)+(r.v.n?", nota: "+r.v.n:"")+(r.v.done?", fatto":""));
       td.appendChild(bl);
       /* Le mezz'ore scelte col clic semplice dentro a questo blocco. Il
@@ -7372,10 +7442,11 @@ function drawDay(dateIso,scope){
 }
 
 /* quello che dipinge il pennello: un ripasso libero porta con se' le
-   materie spente nella riga "Ripasso di" */
+   materie scelte nella riga "Ripasso di"; senza scelta vale la base, le due
+   materie piu' frequenti della settimana */
 function pennello(brush){
   const v={i:brush,a:state.act};
-  if(brush===GENID&&state.act==="RIP"&&state.ripMx&&state.ripMx.length)v.mx=state.ripMx.slice();
+  if(brush===GENID&&state.act==="RIP"&&state.ripMi&&state.ripMi.length)v.mi=state.ripMi.slice();
   return v;
 }
 /* ---------- scrittura ---------- */
@@ -7400,7 +7471,7 @@ function put(td,lane){
       }else{
         while(arr.length<L)arr.push(null);
         arr[L]={i:val.i,a:val.a};
-        if(val.mx)arr[L].mx=val.mx.slice();
+        if(Array.isArray(val.mi))arr[L].mi=val.mi.slice();else if(val.mx)arr[L].mx=val.mx.slice();
         setAt(k,arr);
       }
     }
@@ -7543,17 +7614,29 @@ function selInfo(){
    spegni quelle che non ripassi. */
 function ripassoMaterie(el,r){
   const v=at(ck(r.date,r.start))[r.lane];
-  if(!ripLibero(v))return;
+  if(!ripLibero(v)&&!ripDiMateria(v))return;
   const box=document.createElement("div");box.className="ripmm";
   box.innerHTML="<span>Il ripasso va a</span>";
-  const prop=materieDellaSettimana(r.date);
-  chipsMaterie(box,prop,esclusi(v),id=>ripassoSegna(r,id),"nessuna materia in piano questa settimana");
+  const p=propRipasso(v,r.date);
+  chipsMaterie(box,p.prop,p.spente,id=>ripassoSegna(r,id),"nessuna materia in piano questa settimana",
+    p.base?"di base le due che hai di più in piano questa settimana":"");
   el.appendChild(box);
+}
+/* Le proposte per un ripasso: le materie della sua settimana, piu' quelle a
+   cui va gia' se non ci sono; spente quelle a cui non va. base: nessuna
+   scelta fatta, vale la regola delle due piu' frequenti. */
+function propRipasso(v,dt){
+  const m=map(),fra=fraRip(v,dt,null,null,m)||[];
+  const prop=materieDellaSettimana(dt);
+  fra.forEach(id=>{if(prop.indexOf(id)<0&&m[id])prop.push(id);});
+  prop.sort((a,b)=>m[a].name.localeCompare(m[b].name));
+  return {prop:prop,spente:prop.filter(id=>fra.indexOf(id)<0),
+    base:ripLibero(v)&&!scelte(v)&&!esclusi(v).length};
 }
 /* I pulsanti delle materie, uno per proposta, acceso se non e' spento.
    Sotto, quanto prende ognuna. Li usano la barra, il riquadro del blocco e
    la riga sotto le attivita'. */
-function chipsMaterie(box,prop,spente,cambia,vuoto){
+function chipsMaterie(box,prop,spente,cambia,vuoto,poi,nessuna){
   const m=map();
   const nota=t=>{const e=document.createElement("em");e.textContent=t;box.appendChild(e);};
   if(!prop.length&&vuoto)nota(vuoto);
@@ -7569,8 +7652,9 @@ function chipsMaterie(box,prop,spente,cambia,vuoto){
     b.onclick=e=>{e.stopPropagation();cambia(id);};
     box.appendChild(b);
   });
-  if(prop.length)nota(n===0?"tutte spente: resta un ripasso libero"
-    :n===1?"tutto a lei":parteDi(n)+" ciascuna"+(n===prop.length?", fra tutte quelle in piano":""));
+  if(prop.length)nota((n===0?(nessuna||"tutte spente: resta un ripasso libero")
+    :n===1?"tutto a lei":parteDi(n)+" ciascuna"+(n===prop.length&&n>2?", fra tutte quelle in piano":""))+
+    (poi&&n>0?" · "+poi:""));
 }
 /* ---------- il riquadro sul blocco ----------
    Si apre col clic secco sulla scritta di un ripasso libero (le materie fra
@@ -7591,13 +7675,14 @@ function chiudiRipMm(){
 function disegnaRipMm(){
   const pop=document.getElementById("mmpop");if(!pop||!ripPop)return;
   const v=at(ck(ripPop.date,ripPop.start))[ripPop.lane];
-  if(!ripLibero(v)){chiudiRipMm();return;}
-  const prop=materieDellaSettimana(ripPop.date);
-  pop.innerHTML='<p class="mmt"><b>Fra quali materie si divide?</b> Di base fra tutte quelle '+
-    "che hai in piano questa settimana, in parti uguali. Spegni quelle che non ripassi.</p>";
+  if(!ripLibero(v)&&!ripDiMateria(v)){chiudiRipMm();return;}
+  const p=propRipasso(v,ripPop.date);
+  pop.innerHTML='<p class="mmt"><b>Fra quali materie si divide?</b> Di base fra le due '+
+    "che hai di più in piano questa settimana, in parti uguali. Accendi quelle che ripassi, spegni le altre.</p>";
   const box=document.createElement("div");box.className="ripmm";
-  chipsMaterie(box,prop,esclusi(v),id=>{ripassoSegna(ripPop,id);disegnaRipMm();},
-    "Questa settimana non hai materie in piano: appena ne metti una, il ripasso va a lei.");
+  chipsMaterie(box,p.prop,p.spente,id=>{ripassoSegna(ripPop,id);disegnaRipMm();},
+    "Questa settimana non hai materie in piano: appena ne metti una, il ripasso va a lei.",
+    p.base?"di base":"");
   pop.appendChild(box);
   const ok=document.createElement("div");ok.className="mmok";
   const b=document.createElement("button");b.className="btn";b.type="button";b.textContent="Fatto";
@@ -7619,21 +7704,25 @@ document.addEventListener("keydown",e=>{
   if(ripPop&&e.key==="Escape"){e.stopPropagation();chiudiRipMm();}
 },true);
 /* La riga "Ripasso di" sotto le attivita': con Ripasso scelto e nessuna
-   materia, le materie che spegni qui restano fuori dai ripassi che dipingi.
-   Le proposte sono le materie che hai in piano nel periodo, accese tutte. */
+   materia, le materie che accendi qui sono quelle a cui vanno i ripassi che
+   dipingi. Spente tutte vale la base: le due piu' frequenti della settimana
+   del blocco. Accesa una sola, il ripasso dipinto e' lo stesso che dipingi
+   scegliendo quella materia e poi Ripasso. */
 function ripassoDi(){
   const sec=document.getElementById("tools");if(!sec)return;
   let el=document.getElementById("ripdi");
   if(!(state.act==="RIP"&&!state.brush&&!state.erase)){if(el)el.remove();return;}
   if(!el){el=document.createElement("div");el.id="ripdi";el.className="ripdi";sec.after(el);}
   const prop=materieInPiano(),m=map();
-  state.ripMx=(state.ripMx||[]).filter(id=>m[id]);
+  state.ripMi=(state.ripMi||[]).filter(id=>m[id]);
+  delete state.ripMx;                 /* le spente di prima: non valgono piu' */
   el.innerHTML="<span>Ripasso di</span>";
-  chipsMaterie(el,prop,state.ripMx,id=>{
-    const i=state.ripMx.indexOf(id);
-    if(i>=0)state.ripMx.splice(i,1);else state.ripMx.push(id);
+  chipsMaterie(el,prop,prop.filter(id=>state.ripMi.indexOf(id)<0),id=>{
+    const i=state.ripMi.indexOf(id);
+    if(i>=0)state.ripMi.splice(i,1);else state.ripMi.push(id);
     save();ripassoDi();status();
-  },"metti in griglia una materia per poterla scegliere qui");
+  },"metti in griglia una materia per poterla scegliere qui","",
+  "nessuna scelta: le due che hai di più nella settimana");
 }
 /* le materie (non le voci di servizio) con almeno una mezz'ora nel periodo
    aperto, in ordine di nome */
@@ -7663,17 +7752,20 @@ function materieDellaSettimana(dateIso,pre){
    stesso */
 function ripassoSegna(r,id){
   const v0=at(ck(r.date,r.start))[r.lane];
-  if(!ripLibero(v0))return;
+  if(!ripLibero(v0)&&!ripDiMateria(v0))return;
+  /* un ripasso dipinto con la materia diventa il ripasso libero che va a
+     lei, e da li' si accende e si spegne come gli altri */
+  const mat=ripDiMateria(v0)?v0.i:null;
   const prima=chiaveEscl(v0);
-  const stesso=v=>ripLibero(v)&&chiaveEscl(v)===prima;
+  const stesso=v=>mat?(v&&v.i===mat&&v.a==="RIP"):(ripLibero(v)&&chiaveEscl(v)===prima);
   let a=r.start,b=r.start;
   while(a-1>=HOURS[0]&&stesso(at(ck(r.date,a-1))[r.lane]))a--;
   while(b+1<=HOURS[HOURS.length-1]&&stesso(at(ck(r.date,b+1))[r.lane]))b++;
-  let mx=esclusi(v0).slice();
-  mx=mx.indexOf(id)>=0?mx.filter(x=>x!==id):mx.concat(id);
+  const ora=fraRip(v0,r.date)||[];
+  const mi=ora.indexOf(id)>=0?ora.filter(x=>x!==id):ora.concat(id);
   for(let sl=a;sl<=b;sl++){
     const key=ck(r.date,sl),arr=at(key).slice(),v=Object.assign({},arr[r.lane]);
-    if(mx.length)v.mx=mx.slice();else delete v.mx;
+    v.i=GENID;v.mi=mi.slice();delete v.mx;
     arr[r.lane]=v;setAt(key,arr);
   }
   const m=map(),fra=divisoFra(at(ck(r.date,r.start))[r.lane],r.date);
@@ -7694,7 +7786,7 @@ function copyBlocks(runs,verbo){
   });
   state.blockClip=runs.map(r=>({
     dd:Math.round((parse(r.date)-minDay)/86400000),
-    ds:r.start-minSlot,len:r.len,i:r.i,a:r.a,n:r.n,done:r.done,m:r.m,mx:r.mx
+    ds:r.start-minSlot,len:r.len,i:r.i,a:r.a,n:r.n,done:r.done,m:r.m,mx:r.mx,mi:r.mi
   }));
   /* Dice cosa ha copiato, per nome: la selezione resta finche' non premi Esc,
      e un blocco scelto ieri e dimenticato finiva negli appunti insieme a
@@ -7750,7 +7842,7 @@ function pasteBlocks(dove){
        corsie non si incolla, invece di sovrascrivere in silenzio */
     const L=corsiaPerArrivo(d,st,b.len,null);
     if(L<0){senzaPosto++;return;}
-    placeRun(d,st,{i:b.i,a:b.a,n:b.n,mx:b.mx,len:b.len},L);
+    placeRun(d,st,{i:b.i,a:b.a,n:b.n,mx:b.mx,mi:b.mi,len:b.len},L);
     messi++;
   });
   /* la selezione ha finito il suo lavoro: quello che era scelto e' negli
@@ -7819,7 +7911,7 @@ function compattaCorsie(dateIso){
       const sotto=r.lane-1;
       for(let k=0;k<r.len;k++)if(at(ck(dateIso,r.start+k))[sotto])return;
       clearRun(dateIso,r.start,r.len,r.lane);
-      placeRun(dateIso,r.start,{i:r.v.i,a:r.v.a,n:r.v.n,done:r.v.done,m:r.v.m,mx:esclusi(r.v).length?r.v.mx:undefined,len:r.len},sotto);
+      placeRun(dateIso,r.start,Object.assign({i:r.v.i,a:r.v.a,n:r.v.n,done:r.v.done,m:r.v.m,len:r.len},campiRip(r.v)),sotto);
       if(state.pomRun&&state.pomRun.linked)state.pomRun.linked.forEach(b=>{
         if(b.date===dateIso&&b.lane===r.lane&&b.start>=r.start&&b.start<r.start+r.len)b.lane=sotto;});
       cambiato=true;mosso=true;
@@ -9271,7 +9363,7 @@ function ksList(){
     const d0=bl.dataset.date,r=runAt(d0,+bl.dataset.start,+bl.dataset.lane);if(!r)return;
     const m=map(),o=m[r.i];if(!o)return;
     const v=at(ck(d0,r.start))[r.lane]||{},d=parse(d0);
-    const fra=ripLibero(v)?divisoFra(v,d0):null;
+    const fra=fraRip(v,d0,null,null,m);
     const stato=r.done?(vero(r)?["fatto","ok"]:["spuntato a mano · non conta","no"])
       :(inRitardo(d0,{v:v,start:r.start,len:r.len,lane:r.lane})?["in ritardo","no"]:["da fare",""]);
     const col=r.a==="RIP"?(state.colors[GENID]||autoColor(GENID)):o.color;

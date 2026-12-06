@@ -3736,15 +3736,15 @@
     var accese=[].filter.call(document.querySelectorAll('#selbar .ripmm button'),function(b){return b.getAttribute("aria-pressed")==="true";}).length;
     if(bott(it[1].id))bott(it[1].id).click();
     c=rip();var spenta=[(c[it[0].id]||{}).RIP,(c[it[1].id]||{}).RIP];
-    var mx=esclusi(at(ck(G[0],H0+1))[0]).join();
-    /* copiato altrove si porta dietro quello che hai spento */
-    placeRun(G[3],H0,runAt(G[0],H0,0),0);var copia=esclusi(at(ck(G[3],H0))[0]).join();
+    var mx=(scelte(at(ck(G[0],H0+1))[0])||[]).join();
+    /* copiato altrove si porta dietro quello che hai scelto */
+    placeRun(G[3],H0,runAt(G[0],H0,0),0);var copia=(scelte(at(ck(G[3],H0))[0])||[]).join();
     clearRun(G[3],H0,2,0);
     if(bott(it[0].id))bott(it[0].id).click();
     c=rip();var tutteSpente=[c[GENID]&&c[GENID].RIP,(c[it[0].id]||{}).RIP];
     clearSel();
     /* riaccese tutte; poi una materia esce dalla settimana: l'altra prende tutto */
-    [0,1].forEach(function(k){var v=Object.assign({},at(ck(G[0],H0+k))[0]);delete v.mx;var a=at(ck(G[0],H0+k)).slice();a[0]=v;setAt(ck(G[0],H0+k),a);});
+    [0,1].forEach(function(k){var v=Object.assign({},at(ck(G[0],H0+k))[0]);delete v.mx;delete v.mi;var a=at(ck(G[0],H0+k)).slice();a[0]=v;setAt(ck(G[0],H0+k),a);});
     clearRun(G[2],H0,2,0);
     c=rip();var tolta=[(c[it[0].id]||{}).RIP,(c[it[1].id]||{}).RIP];
     if(base[0]!==1||base[1]!==1||base[2])return "un'ora di ripasso con due materie in settimana: "+JSON.stringify(base)+" (attese mezz'ora ciascuna, niente al ripasso libero)";
@@ -3752,8 +3752,8 @@
     if(ids!==[it[0].id,it[1].id].sort().join())return "il timer manda i minuti a "+ids;
     if(accese!==2)return "nella barra le materie accese di base sono "+accese+" (attese tutte e due)";
     if(spenta[0]!==2||spenta[1])return "spenta la seconda, il ripasso va "+JSON.stringify(spenta)+" (atteso tutto alla prima)";
-    if(mx!==it[1].id)return "la mezz'ora dopo non sa cosa e' spento: "+mx;
-    if(copia!==it[1].id)return "copiato, il ripasso ha perso quello che era spento: "+copia;
+    if(mx!==it[0].id)return "la mezz'ora dopo non sa cosa e' acceso: "+mx;
+    if(copia!==it[0].id)return "copiato, il ripasso ha perso quello che era acceso: "+copia;
     if(tutteSpente[0]!==2||tutteSpente[1])return "spente tutte, il ripasso dovrebbe restare libero: "+JSON.stringify(tutteSpente);
     return (tolta[0]===2&&!tolta[1])?true:"tolta una materia dalla settimana: "+JSON.stringify(tolta)+" (atteso tutto all'altra)";});
   /* i ripassi divisi con la prima versione (mm, le materie accese) diventano
@@ -3771,7 +3771,7 @@
   /* 9 novembre: "rendi piu' intuitiva la scelta delle materie per il ripasso" */
   t("la scritta del ripasso libero apre la scelta delle materie, e il pennello la porta con se'",function(){
     pulisci();apri();clearSel();
-    var pennello=state.brush,att=state.act,prima=state.ripMx;
+    var pennello=state.brush,att=state.act,prima=state.ripMi;
     placeRun(G[0],H0,{i:GENID,a:"RIP",len:2},0);
     placeRun(G[1],H0,{i:it[0].id,a:"SCH",len:2},0);
     placeRun(G[2],H0,{i:it[1].id,a:"LET",len:2},0);render();
@@ -3789,24 +3789,75 @@
     var fatto=[].find.call(document.querySelectorAll("#mmpop button"),function(x){return x.textContent==="Fatto";});
     if(fatto)fatto.click();
     var chiuso=!document.getElementById("mmpop");
-    /* prima di dipingere: Ripasso, nessuna materia, se ne spegne una */
-    state.brush=null;state.ripMx=[];pickAct("RIP");
+    /* prima di dipingere: Ripasso, nessuna materia, se ne accende una */
+    state.brush=null;state.ripMi=[];pickAct("RIP");
     var riga=document.getElementById("ripdi");
-    var c0=riga&&riga.querySelector('button[data-mm="'+it[0].id+'"]');
-    var accesa=c0&&c0.getAttribute("aria-pressed")==="true";
-    if(c0)c0.click();
+    var c1=riga&&riga.querySelector('button[data-mm="'+it[1].id+'"]');
+    var accesa=c1&&c1.getAttribute("aria-pressed")==="true";
+    if(c1)c1.click();var c0=c1;
     var td=document.querySelector('td.c[data-date="'+G[3]+'"][data-h="'+H0+'"]');
     var tr=td.getBoundingClientRect();
     td.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,clientX:tr.left+4,clientY:tr.top+4,buttons:1,isPrimary:true}));
     window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,isPrimary:true}));
     var dipinto=at(ck(G[3],H0))[0],fraD=dipinto?divisoFra(dipinto,G[3]).join():"";
-    state.ripMx=prima;state.brush=pennello;state.act=att;tools();status();clearSel();
+    state.ripMi=prima;state.brush=pennello;state.act=att;tools();status();clearSel();
     if(fra!==it[1].id)return "spenta la prima nel riquadro, il ripasso va a "+fra;
     if(!ancora)return "il riquadro si chiude al primo clic";
     if(!chiuso)return "Fatto non chiude il riquadro";
     if(!riga||!c0)return "con Ripasso scelto non c'e' la riga Ripasso di";
-    if(!accesa)return "nella riga Ripasso di le materie non partono accese";
+    if(accesa)return "nella riga Ripasso di le materie partono accese: di base non se ne sceglie nessuna";
     return (dipinto&&dipinto.i===GENID&&fraD===it[1].id)?true:"il ripasso dipinto va a "+fraD+" "+JSON.stringify(dipinto);});
+  /* 6 dicembre: "per il ripasso voglio che di default prenda le 2 materie
+     piu' frequenti" */
+  t("di base il ripasso libero va alle due materie piu' frequenti della settimana",function(){
+    pulisci();apri();clearSel();
+    placeRun(G[0],H0,{i:GENID,a:"RIP",len:2},0);
+    placeRun(G[1],H0,{i:it[0].id,a:"SCH",len:4},0);
+    placeRun(G[2],H0,{i:it[1].id,a:"LET",len:1},0);
+    placeRun(G[3],H0,{i:it[2].id,a:"ESE",len:3},0);render();
+    var c=countAll(),q=[it[0],it[1],it[2]].map(function(o){return (c[o.id]||{}).RIP||0;});
+    if(q[0]!==1||q[1]!==0||q[2]!==1)return "un'ora di ripasso va "+JSON.stringify(q)+" (attese mezz'ora alla prima e alla terza, niente alla meno frequente)";
+    /* si accende la terza: va a tutte e tre, e la scelta resta nel blocco */
+    selezionaSolo(Object.assign({},runAt(G[0],H0,0),{len:1}));
+    var b=document.querySelector('#selbar .ripmm button[data-mm="'+it[1].id+'"]');
+    if(!b){clearSel();return "nella barra non c'e' la materia meno frequente da accendere";}
+    if(b.getAttribute("aria-pressed")==="true"){clearSel();return "la materia meno frequente parte accesa";}
+    b.click();clearSel();
+    var fra=divisoFra(at(ck(G[0],H0+1))[0],G[0]).length;
+    /* la base non dipende da quanta giornata e' a schermo */
+    setDayRange(12,24);var stretta=divisoFra({i:GENID,a:"RIP"},G[0]).sort().join();apri();
+    if(stretta!==[it[0].id,it[2].id].sort().join())return "con la giornata ristretta la base cambia: "+stretta;
+    return fra===3?true:"accesa la terza, il ripasso va a "+fra+" materie (attese 3)";});
+  /* 6 dicembre: "se premo una materia e clicco ripasso sia la stessa cosa
+     anche visivamente come slot oltre che a logica se premo ripasso senza
+     nessuna materia selezionata e poi premo la materia" */
+  t("il ripasso dipinto con la materia e' uguale al ripasso libero mandato a lei",function(){
+    pulisci();apri();clearSel();
+    placeRun(G[0],H0,{i:it[0].id,a:"RIP",len:2},0);
+    placeRun(G[1],H0,{i:GENID,a:"RIP",mi:[it[0].id],len:2},0);
+    placeRun(G[2],H0,{i:it[1].id,a:"SCH",len:2},0);render();
+    var bl=function(d){return document.querySelector('.blk[data-date="'+d+'"][data-start="'+H0+'"]');};
+    var A=bl(G[0]),B=bl(G[1]);
+    if(!A||!B)return "manca un blocco";
+    var testa=function(x){var e=x.querySelector("b");return e?e.dataset.corto+"|"+e.dataset.lungo:"";};
+    var sotto=function(x){var e=x.querySelector("s i");return e?e.textContent:"";};
+    if(testa(A)!==testa(B))return "titoli diversi: "+testa(A)+" contro "+testa(B);
+    if(sotto(A)!==sotto(B))return "scritte diverse: "+sotto(A)+" contro "+sotto(B);
+    if(A.style.backgroundColor!==B.style.backgroundColor)return "colori diversi";
+    if(!A.querySelector(".mmlink"))return "il ripasso con la materia non apre la scelta delle materie";
+    var c=countAll()[it[0].id]||{};
+    if(c.RIP!==4)return "mezz'ore di ripasso della materia "+c.RIP+" (attese 4)";
+    /* il timer, con la materia scelta, trova anche il ripasso libero che va a lei */
+    var g=slotDelGiorno(G[1],H0,"RIP",it[0].id,true);
+    if(!g||g.date!==G[1]||g.i!==it[0].id)return "il timer con la materia non trova il ripasso libero mandato a lei: "+JSON.stringify(g);
+    /* accesa un'altra materia dal ripasso con la materia: diventa libero,
+       diviso fra le due, e le spunte restano quelle che erano */
+    var arr=at(ck(G[0],H0)).slice();arr[0]=Object.assign({},arr[0],{done:1});setAt(ck(G[0],H0),arr);
+    ripassoSegna({date:G[0],start:H0,lane:0},it[1].id);
+    var v0=at(ck(G[0],H0))[0],v1=at(ck(G[0],H0+1))[0];
+    if(!ripLibero(v0)||!ripLibero(v1))return "non e' diventato un ripasso libero: "+JSON.stringify([v0,v1]);
+    if(!v0.done||v1.done)return "le spunte sono cambiate: "+JSON.stringify([v0.done,v1.done]);
+    return eq(divisoFra(v0,G[0]).sort().join(),[it[0].id,it[1].id].sort().join(),"il ripasso va a ");});
   /* 9 novembre: "togli laboratorio come attivita'" */
   t("Laboratorio non si sceglie piu', ma i blocchi che c'erano restano laboratorio",function(){
     pulisci();apri();
