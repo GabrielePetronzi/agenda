@@ -3789,12 +3789,13 @@
     var fatto=[].find.call(document.querySelectorAll("#mmpop button"),function(x){return x.textContent==="Fatto";});
     if(fatto)fatto.click();
     var chiuso=!document.getElementById("mmpop");
-    /* prima di dipingere: Ripasso, nessuna materia, se ne accende una */
-    state.brush=null;state.ripMi=[];pickAct("RIP");
+    /* prima di dipingere: Ripasso, nessuna materia; le due della settimana
+       partono accese, se ne spegne una */
+    state.brush=null;pickAct("RIP");
     var riga=document.getElementById("ripdi");
-    var c1=riga&&riga.querySelector('button[data-mm="'+it[1].id+'"]');
-    var accesa=c1&&c1.getAttribute("aria-pressed")==="true";
-    if(c1)c1.click();var c0=c1;
+    var c0=riga&&riga.querySelector('button[data-mm="'+it[0].id+'"]');
+    var accese=riga?[].filter.call(riga.querySelectorAll("button[data-mm]"),function(b){return b.getAttribute("aria-pressed")==="true";}).length:0;
+    if(c0)c0.click();
     var td=document.querySelector('td.c[data-date="'+G[3]+'"][data-h="'+H0+'"]');
     var tr=td.getBoundingClientRect();
     td.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,clientX:tr.left+4,clientY:tr.top+4,buttons:1,isPrimary:true}));
@@ -3805,7 +3806,7 @@
     if(!ancora)return "il riquadro si chiude al primo clic";
     if(!chiuso)return "Fatto non chiude il riquadro";
     if(!riga||!c0)return "con Ripasso scelto non c'e' la riga Ripasso di";
-    if(accesa)return "nella riga Ripasso di le materie partono accese: di base non se ne sceglie nessuna";
+    if(accese!==2)return "nella riga Ripasso di partono accese "+accese+" materie (attese le due della settimana)";
     return (dipinto&&dipinto.i===GENID&&fraD===it[1].id)?true:"il ripasso dipinto va a "+fraD+" "+JSON.stringify(dipinto);});
   /* 6 dicembre: "o seleziono io le materie o di default seleziona le 2 che
      sono presenti di piu'. Questo solo quando devo cliccare il ripasso per
@@ -3822,8 +3823,14 @@
       var td=document.querySelector('td.c[data-date="'+d+'"][data-h="'+(H0+6)+'"]');
       td.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
       return at(ck(d,H0+6)).filter(Boolean).find(function(v){return v.a==="RIP";});};
-    state.brush=null;state.ripMi=[];pickAct("RIP");
+    state.ripMi=[it[1].id];state.brush=null;pickAct("RIP");   /* scegliere Ripasso riparte dall'automatico */
+    var riga=document.getElementById("ripdi");
+    var accese=riga?[].filter.call(riga.querySelectorAll("button[data-mm]"),function(b){return b.getAttribute("aria-pressed")==="true";})
+      .map(function(b){return b.dataset.mm;}).sort().join():"";
     var nuovo=dipingi(G[4]);
+    /* spenta a mano una delle due, il ripasso nuovo va all'altra */
+    var b0=riga&&riga.querySelector('button[data-mm="'+it[0].id+'"]');if(b0)b0.click();
+    var unaSola=dipingi(G[6]);
     /* scelte a mano nella riga: vanno quelle */
     state.ripMi=[it[1].id];
     var scelto=dipingi(G[5]);
@@ -3831,6 +3838,8 @@
     setDayRange(12,24);var stretta=ripBase(G[0]).slice().sort().join();apri();
     state.ripMi=prima;state.brush=pennello;state.act=att;tools();status();clearSel();
     if(vecchio!==3)return "il ripasso che era gia' in griglia va a "+vecchio+" materie (attese 3, come prima)";
+    if(accese!==[it[0].id,it[2].id].sort().join())return "nella riga Ripasso di sono accese "+accese+" (attese le due piu' presenti)";
+    if(!unaSola||(scelte(unaSola)||[]).join()!==it[2].id)return "spenta una delle due, il ripasso nuovo va a "+JSON.stringify(unaSola);
     if(!nuovo)return "il ripasso nuovo non e' stato dipinto";
     var fn=(scelte(nuovo)||[]).slice().sort().join();
     if(fn!==[it[0].id,it[2].id].sort().join())return "il ripasso nuovo va a "+fn+" (attese le due piu' presenti)";

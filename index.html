@@ -4583,6 +4583,9 @@ function editForm(o){
 function pickAct(k,riclic){
   /* solo il clic sul pulsante deseleziona; i tasti 1-0 scelgono e basta */
   state.act=(riclic&&state.act===k&&!state.erase)?null:k;state.erase=false;
+  /* ogni volta che scegli Ripasso le materie ripartono da quelle in
+     automatico, le due piu' presenti: la scelta a mano vale per quel giro */
+  if(state.act==="RIP")state.ripMi=null;
   save();tools();status();modeFlag();gridModes();pomPanel();panels();
 }
 function tools(){
@@ -4648,9 +4651,9 @@ function status(){
   /* dice solo cosa stai per dipingere; a riposo tace */
   if(state.erase){el.innerHTML="<b>CANCELLA</b> · Esc per uscire"+clip;return;}
   if(!state.brush||!m[state.brush]){
-    const di=(state.ripMi||[]).filter(id=>m[id]);
+    const di=state.act==="RIP"?ripAccese().filter(id=>m[id]):[];
     el.innerHTML=state.act==="RIP"
-      ? "<b>RIPASSO</b> · "+(di.length?di.map(id=>m[id].short||m[id].name).join(", "):"le due materie più presenti nella settimana")+clip
+      ? "<b>RIPASSO</b> · "+(di.length?di.map(id=>m[id].short||m[id].name).join(", "):"nessuna materia: resta libero")+clip
       : LIBERE[state.act]&&state.act!=="RIP"
         ? "<b>"+actOf(state.act).n.toUpperCase()+"</b>"+clip
         : clip;
@@ -4678,6 +4681,7 @@ function weeknav(){
 function shift(days){
   state.anchor[state.ctx]=iso(addDays(anchorDate(),days));
   save();weeknav();panels();picklist();
+  if(!Array.isArray(state.ripMi)){ripassoDi();status();}   /* le due in automatico seguono la settimana */
 }
 
 /* ---------- esami e scadenze ---------- */
@@ -7445,14 +7449,15 @@ function drawDay(dateIso,scope){
 }
 
 /* quello che dipinge il pennello: un ripasso libero porta con se' le
-   materie scelte nella riga "Ripasso di"; senza scelta, le due materie
-   piu' presenti nella settimana del blocco (le decide put, che sa il
-   giorno, una volta per settimana e per pennellata: cosi' il ripasso appena
-   dipinto non sposta il conto a meta' gesto) */
+   materie accese nella riga "Ripasso di". Finche' non le tocchi sono quelle
+   in automatico, le due piu' presenti nella settimana del blocco: le decide
+   put, che sa il giorno, una volta per settimana e per pennellata (cosi' il
+   ripasso appena dipinto non sposta il conto a meta' gesto). Spente tutte a
+   mano, il ripasso resta libero. */
 function pennello(brush){
   const v={i:brush,a:state.act};
   if(brush===GENID&&state.act==="RIP"){
-    if(state.ripMi&&state.ripMi.length)v.mi=state.ripMi.slice();
+    if(Array.isArray(state.ripMi))v.mi=state.ripMi.slice();
     else v.base={};
   }
   return v;
@@ -7502,6 +7507,9 @@ function scheduleMetrics(){
   metTmr=setTimeout(refreshMetrics,60);
 }
 function refreshMetrics(){
+  /* le due materie in automatico della riga "Ripasso di" seguono la griglia
+     finche' non le scegli tu */
+  if(state.act==="RIP"&&!Array.isArray(state.ripMi)){ripassoDi();status();}
   /* 23 novembre: scelte materia e attivita', il blocco da avviare si
      riconosce e si segna; ma cancellato quel blocco l'avviso restava li',
      perche' si ricalcolava solo cambiando la scelta. refreshMetrics passa
@@ -7714,9 +7722,12 @@ document.addEventListener("keydown",e=>{
   if(ripPop&&e.key==="Escape"){e.stopPropagation();chiudiRipMm();}
 },true);
 /* La riga "Ripasso di" sotto le attivita': con Ripasso scelto e nessuna
-   materia, le materie che accendi qui sono quelle a cui vanno i ripassi che
-   dipingi. Spente tutte, il ripasso nuovo va alle due piu' presenti nella
-   settimana in cui lo metti. Accesa una sola, il ripasso dipinto e' lo stesso che dipingi
+   materia, le materie accese qui sono quelle a cui vanno i ripassi che
+   dipingi. Appena scegli Ripasso sono gia' accese le due piu' presenti
+   nella settimana che guardi, come se le avessi scelte tu (6 dicembre: "voglio
+   che le marchi in automatico come se fossi io a sceglierle"); le cambi
+   accendendo e spegnendo. state.ripMi: null finche' sono quelle in
+   automatico, l'elenco quando le hai toccate. Accesa una sola, il ripasso dipinto e' lo stesso che dipingi
    scegliendo quella materia e poi Ripasso. */
 function ripassoDi(){
   const sec=document.getElementById("tools");if(!sec)return;
@@ -7724,15 +7735,24 @@ function ripassoDi(){
   if(!(state.act==="RIP"&&!state.brush&&!state.erase)){if(el)el.remove();return;}
   if(!el){el=document.createElement("div");el.id="ripdi";el.className="ripdi";sec.after(el);}
   const prop=materieInPiano(),m=map();
-  state.ripMi=(state.ripMi||[]).filter(id=>m[id]);
+  if(Array.isArray(state.ripMi))state.ripMi=state.ripMi.filter(id=>m[id]);
   delete state.ripMx;                 /* le spente di prima: non valgono piu' */
+  const auto=!Array.isArray(state.ripMi),acc=ripAccese();
+  acc.forEach(id=>{if(prop.indexOf(id)<0)prop.push(id);});
   el.innerHTML="<span>Ripasso di</span>";
-  chipsMaterie(el,prop,prop.filter(id=>state.ripMi.indexOf(id)<0),id=>{
-    const i=state.ripMi.indexOf(id);
-    if(i>=0)state.ripMi.splice(i,1);else state.ripMi.push(id);
+  chipsMaterie(el,prop,prop.filter(id=>acc.indexOf(id)<0),id=>{
+    const ora=ripAccese();
+    state.ripMi=ora.indexOf(id)>=0?ora.filter(x=>x!==id):ora.concat(id);
     save();ripassoDi();status();
-  },"metti in griglia una materia per poterla scegliere qui","",
-  "nessuna scelta: le due più presenti nella settimana dove lo metti");
+  },"metti in griglia una materia per poterla scegliere qui",
+  auto&&acc.length?"le più presenti questa settimana":"");
+}
+/* le materie accese nella riga: quelle scelte, o in automatico le due piu'
+   presenti nella settimana che guardi (quella di oggi, se e' a schermo) */
+function ripAccese(){
+  if(Array.isArray(state.ripMi))return state.ripMi.slice();
+  const a=panelStart(0),b=addDays(panelStart(PANELS-1),6),oggi=new Date();
+  return ripBase(iso(oggi>=a&&oggi<=addDays(b,1)?oggi:a));
 }
 /* le materie (non le voci di servizio) con almeno una mezz'ora nel periodo
    aperto, in ordine di nome */
