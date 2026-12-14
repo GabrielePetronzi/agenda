@@ -3381,6 +3381,40 @@
     if(!ag||ag.start!==MATT)return "non si e' agganciato";
     if(minuti!==12)return "i minuti gia' fatti sono diventati "+minuti;
     return stesso?true:"il conto e' ripartito da capo";});
+  /* 14 dicembre: "quando premo avvia blocco ma poi lo sposto io vorrei che
+     il tracking vada ancora e poi lo tenga valido una volta finito". */
+  /* Nello stesso giorno il timer lo ritrovava gia' da solo; portato su un
+     altro giorno restava agganciato alla casella vuota, e a fine sessione non
+     spuntava niente. */
+  t("trascinato a timer acceso, il blocco si porta dietro il timer e non regala spunte",function(){
+    pulisci();apri();clearSel();
+    var altro=G.indexOf(oggi)<G.length-1?G[G.indexOf(oggi)+1]:G[G.indexOf(oggi)-1];
+    placeRun(oggi,MATT,{i:it[0].id,a:"LET",len:2},0);render();
+    pomStart("LET",[{date:oggi,start:MATT,lane:0}]);
+    var bl=document.querySelector('.blk[data-date="'+oggi+'"][data-start="'+MATT+'"]');
+    if(!bl){pomStop(true);return "il blocco non e' a schermo";}
+    bl.scrollIntoView({block:"center"});
+    var R=bl.getBoundingClientRect(),x=R.left+R.width/3,y=R.top+R.height/2,el=document.elementFromPoint(x,y);
+    var dove=document.querySelector('td.c[data-date="'+altro+'"][data-h="'+(MATT+6)+'"]').getBoundingClientRect();
+    x=dove.left+dove.width/3;
+    lastTap={sig:null,t:0};
+    el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,clientX:x,clientY:y,buttons:1,isPrimary:true}));
+    window.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,clientX:x+3,clientY:y+3,buttons:1,isPrimary:true}));
+    window.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,clientX:x,clientY:dove.top+dove.height/2,buttons:1,isPrimary:true}));
+    window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,isPrimary:true}));
+    clearSel();
+    var r=state.pomRun,ag=r&&(r.linked||[])[0],nuovo=runAt(altro,MATT+6,0);
+    var fatte=function(){var n=0;[oggi,altro].forEach(function(d){for(var sl=HOURS[0];sl<=HOURS[HOURS.length-1];sl++){var v=at(ck(d,sl))[0];if(v&&v.done)n++;}});return n;};
+    var subito=fatte();
+    /* mezz'ora girata davvero: matura sul blocco al posto nuovo */
+    if(r){r.min=30;spuntaMaturato(r);}
+    var dopo=fatte(),v=at(ck(altro,MATT+6))[0];
+    pomStop(true);
+    if(!nuovo||nuovo.len!==2)return "il blocco non si e' spostato al "+altro+" alle "+slotTime(MATT+6);
+    if(!ag||ag.start!==MATT+6||ag.date!==altro)return "il timer e' rimasto su "+JSON.stringify(ag);
+    if(subito)return "spostandolo sono nate "+subito+" mezz'ore fatte";
+    if(dopo!==1)return "mezz'ora maturata: fatte "+dopo+" invece di 1";
+    return v&&v.done?true:"la mezz'ora maturata non e' finita sul blocco spostato";});
 
   /* Due letture non spuntate nello stesso giorno, una del pomeriggio e una
      appena finita: il timer deve prendere quella che stai recuperando, non la

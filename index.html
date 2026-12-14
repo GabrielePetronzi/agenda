@@ -5447,7 +5447,10 @@ function pomAdvance0(auto){
        non si riparte con un'altra sessione che nessuno farà. */
     const ultimo=r.linked&&r.linked.length?r.linked[r.linked.length-1]:null;
     const f=ultimo?fascia(ultimo.start):null;
-    if(f!==null&&!restaNellaFascia(r.act,f)){
+    /* il blocco agganciato ha ancora da fare: puo' essere su un altro giorno,
+       se l'hai spostato tu a timer acceso, e allora la fascia di oggi non dice
+       niente */
+    if(f!==null&&!restaDelBlocco(ultimo)&&!restaNellaFascia(r.act,f)){
       const cosa=actOf(r.act).n.toLowerCase();
       if(auto)notify("Timer fermato","Non è rimasto altro di "+cosa+" per "+FASCE[f]);
       toast("Niente altro di "+cosa+" per "+FASCE[f]+": timer fermato");
@@ -5514,6 +5517,11 @@ function pomLoop(){
        fermo a 0:00 era preso per acceso e suonava la fine da solo */
     if(!r||r.paused!=null){clearInterval(pomTick);pomTick=null;return;}
     if(Date.now()>=r.ends){pomAdvance(true);return;}
+    /* Mentre trascini o allunghi un blocco niente ganci e niente spunte: il
+       blocco in mano viene rimesso a ogni passo com'era quando l'hai preso, e
+       una mezz'ora spuntata nel frattempo sparirebbe con i suoi minuti. Il
+       tempo intanto matura lo stesso: scatta al secondo dopo che lo lasci. */
+    if(drag||rz){pomRender(true);return;}
     const ag=nelPianoDelTimer(r,()=>agganciaDaSolo(r));
     if(ag){save(null,true);redrawLinked();pomRender();}
     /* la mezz'ora scatta nel minuto in cui l'hai davvero compiuta */
@@ -7942,13 +7950,31 @@ function compattaCorsie(dateIso){
       for(let k=0;k<r.len;k++)if(at(ck(dateIso,r.start+k))[sotto])return;
       clearRun(dateIso,r.start,r.len,r.lane);
       placeRun(dateIso,r.start,Object.assign({i:r.v.i,a:r.v.a,n:r.v.n,done:r.v.done,m:r.v.m,len:r.len},campiRip(r.v)),sotto);
-      if(state.pomRun&&state.pomRun.linked)state.pomRun.linked.forEach(b=>{
-        if(b.date===dateIso&&b.lane===r.lane&&b.start>=r.start&&b.start<r.start+r.len)b.lane=sotto;});
+      timerSegue(dateIso,r.start,r.len,r.lane,dateIso,r.start,sotto);
       cambiato=true;mosso=true;
     });
     if(!cambiato)break;
   }
   return mosso;
+}
+/* Il timer segue il blocco che si sposta. 14 dicembre: "quando premo avvia
+   blocco ma poi lo sposto io vorrei che il tracking vada ancora e poi lo
+   tenga valido una volta finito". Il gancio del timer e' un indirizzo (giorno,
+   mezz'ora, corsia): trascinato il blocco, l'indirizzo restava sulla casella
+   vuota e il timer, a fine sessione, non trovava piu' niente da spuntare — o
+   se ne cercava un altro da solo. Ora l'indirizzo va dove va il blocco.
+   Le mezz'ore che maturano restano quelle del tempo girato: spostare non ne
+   regala nessuna, cambia solo dove finiscono. Vale solo nel piano del timer:
+   lo stesso indirizzo in un altro piano e' un altro blocco. */
+function timerSegue(d0,s0,len,l0,d1,s1,l1){
+  const r=state.pomRun;if(!r||!r.linked)return;
+  const c=r.dove;
+  if(c&&PIANI[c.piano]&&!(c.piano===(state.piano||PIANO_BASE)&&
+    c.year===state.year&&c.ctx===state.ctx))return;
+  r.linked.forEach(b=>{
+    if(b.date!==d0||b.lane!==l0||b.start<s0||b.start>=s0+len)return;
+    b.date=d1;b.start=s1+(b.start-s0);b.lane=l1;
+  });
 }
 function afterEdit(msg){
   const days=new Set();
@@ -8484,6 +8510,7 @@ window.addEventListener("pointermove",e=>{
     }
     drag.date=td.dataset.date;drag.start=ns;drag.lane=L;
     placeRun(drag.date,drag.start,drag.run,L);
+    timerSegue(vecchiaD,vecchiaS,drag.run.len,vecchiaL,drag.date,drag.start,L);
     drawDay(old);if(old!==drag.date)drawDay(drag.date);
   }else put(td,null);
 });
