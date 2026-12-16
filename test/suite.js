@@ -3976,7 +3976,8 @@
     setDataEsame(o.id,esame,"09:00");
     setRelazione(o.id,rel);
     var m1=map()[o.id],sc=(state.exams||[]).filter(function(x){return x.mid===o.id;});
-    var gg=giorniRelEsame(m1);
+    var modulo=(function(){editId=o.id;picklist();var f=document.querySelector(".vedit.open");
+      var t=f?f.textContent:"";editId=null;return t;})();
     picklist();
     var chip=[].some.call(document.querySelectorAll(".pnm em.dat.rel"),function(e){return /tesina/.test(e.textContent);});
     semSummary();
@@ -3988,10 +3989,10 @@
     var resta=(state.exams||[]).filter(function(x){return x.mid===o.id;}).length;
     if(m1.rel!==rel)return "la materia non ha la relazione: "+m1.rel;
     if(sc.length!==2)return "fra le scadenze ce ne sono "+sc.length+" invece di 2 (esame e relazione)";
-    if(gg!==4)return "fra consegna ed esame "+gg+" giorni invece di 4";
     if(m2.rel!==rel||sc2.length!==2||!sc2.some(function(x){return x.rel&&x.d===rel;}))return "spostando l'esame la relazione e' cambiata";
     if(!chip)return "nell'elenco delle materie la relazione non si vede";
-    if(!/almeno 7/.test(testo))return "il grafico non avvisa che 4 giorni prima dell'esame non bastano: "+testo;
+    /* 16 dicembre: "non ci devi scrivere consegnare 7 giorni" */
+    if(/7 giorni|sette giorni|almeno|prima dell.esame/.test(testo+" "+modulo))return "si parla ancora dei 7 giorni: "+testo+" / "+modulo;
     if(!/1 h in piano/.test(testo))return "il grafico non conta l'ora di progetto entro la consegna: "+testo;
     return resta?"tolte tutt'e due, restano "+resta+" scadenze":true;});
 

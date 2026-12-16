@@ -3902,8 +3902,10 @@ function syncExam(id,name,date,hm){
    avere non solo la data dell'esame ma eventualmente anche la data di
    consegna della relazione per capire se ce la faccio". Sta dove sta la data
    d'esame — nella materia e fra le scadenze, segnata rel — cosi' si vede in
-   griglia e nel grafico "Ce la fai per l'esame?". */
-const REL_PRIMA=7;        /* giorni minimi fra consegna ed esame */
+   griglia e nel grafico "Ce la fai per l'esame?". Poi lo stesso giorno: e'
+   la tesina, ed e' una data sua, separata dall'esame, senza nessuna regola
+   dei sette giorni scritta da nessuna parte ("non ci devi scrivere
+   consegnare 7 giorni"). */
 function setRelazione(id,date){
   const o=map()[id];if(!o)return;
   if(id.indexOf("x:")===0){
@@ -3920,11 +3922,6 @@ function setRelazione(id,date){
     const rec={mid:id,d:date,t:"Tesina · "+o.name,rel:1};
     if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
   }else if(i>=0)state.exams.splice(i,1);
-}
-/* quanti giorni separano la consegna dall'esame, o null se manca una delle due */
-function giorniRelEsame(o){
-  if(!o||!o.rel||!o.date)return null;
-  return Math.round((parse(o.date)-parse(o.rel))/86400000);
 }
 /* le voci personali hanno un id stabile: rinominarle o eliminarne una
    non sposta le altre e non rompe gli slot già piazzati */
@@ -4333,14 +4330,12 @@ function picklist(){
       /* La tesina ha la sua etichetta, separata da quella dell'esame (16
          dicembre: "devo scegliere di selezionare sia il giorno dell'esame
          che l'eventuale tesina, sono cose separate"). Vuota come quella
-         dell'esame: tratteggiata, col piu'. Piena: arancione nella settimana
-         prima, e anche quando sta a meno di sette giorni dall'esame. */
+         dell'esame: tratteggiata, col piu'. Piena: arancione nella
+         settimana prima, come l'esame. */
       (o.kind!=="g"?'<em class="dat rel'+(o.rel?"":" vuota")+
-        (o.rel&&((daysTo(o.rel)>=0&&daysTo(o.rel)<=7)||(giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA))?" soon":"")+
+        (o.rel&&daysTo(o.rel)>=0&&daysTo(o.rel)<=7?" soon":"")+
         '" role="button" tabindex="0" title="'+
-        (o.rel?"Consegna della tesina il "+o.rel+
-          (giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA?" — meno di "+REL_PRIMA+" giorni prima dell\'esame":"")+
-          " — clicca per cambiarla":"Segna la consegna della tesina, se c\'è")+
+        (o.rel?"Consegna della tesina il "+o.rel+" — clicca per cambiarla":"Segna la consegna della tesina, se c\'è")+
         '">'+(o.rel?"tesina "+fmt(parse(o.rel)):"+ tesina")+"</em>":"");
     const cl=clash[o.id];
     b.title=tgt?(hrs(h)+" in piano su "+tgt+" h · "+hrs(fh)+" già fatte"):"";
@@ -4660,16 +4655,7 @@ function editForm(o){
     commit();rifai();
   };
   const nota=document.createElement("p");nota.className="vhint";
-  const gg=giorniRelEsame(o);
-  if(o.rel&&gg!=null&&gg<REL_PRIMA){
-    nota.classList.add("ko");
-    nota.textContent=(gg<0?"La tesina si consegna dopo l\'esame":"Tesina a "+gg+(gg===1?" giorno":" giorni")+
-      " dall\'esame")+": ne servono almeno "+REL_PRIMA+".";
-  }else if(o.rel&&gg!=null){
-    nota.textContent="Tesina "+gg+" giorni prima dell\'esame.";
-  }else if(o.rel){
-    nota.textContent="Tesina senza data d\'esame.";
-  }else nota.textContent="Facoltativa: solo se la materia ha una tesina da consegnare. È separata dalla data d\'esame.";
+  nota.textContent="Facoltativa: solo se la materia ha una tesina.";
 
   const r1=riga();
   r1.appendChild(campo("nome",nm));
@@ -6744,22 +6730,19 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
         (vuoto?", "+num1(vuoto)+" h non sono ancora da nessuna parte.":": bastano, se le fai.")+"</span>":"")+
     "</span></div>"+relRiga(r)+"</div>";
 }
-/* La riga della relazione sotto la corsa: quando va consegnata, se sta
-   abbastanza prima dell'esame, e quante ore di progetto e tesina della
-   materia hai fatto e hai in piano entro la consegna. */
+/* La riga della tesina sotto la corsa: quando va consegnata, e quante ore
+   di progetto e tesina della materia hai fatto e hai in piano entro la
+   consegna. */
 function relRiga(r){
   const o=r.o;if(!o.rel)return "";
-  const g=daysTo(o.rel),ge=giorniRelEsame(o);
+  const g=daysTo(o.rel);
   if(g<0)return '<div class="grel"><span>Tesina consegnata il '+fmt(parse(o.rel))+".</span></div>";
   const quando=g===0?"oggi":(g===1?"domani":"fra "+g+" giorni");
-  const poco=ge!=null&&ge<REL_PRIMA;
   const ore=r.relF||r.relP
     ?" Progetto e tesina: <b>"+num1(r.relF)+" h</b> fatte, "+num1(r.relP)+" h in piano entro la consegna."
     :" Nessun blocco di progetto o tesina in piano entro la consegna.";
-  return '<div class="grel'+(poco?" ko":"")+'"><span class="gesito '+(poco?"ko":"nd")+'" aria-hidden="true">'+
-    (poco?"!":icon("CLA",11))+"</span><span>Tesina da consegnare il <b>"+fmt(parse(o.rel))+"</b>, "+quando+"."+
-    (poco?" <b>"+(ge<0?"È dopo l’esame":"Solo "+ge+(ge===1?" giorno":" giorni")+" prima dell’esame")+
-      "</b>: ne servono almeno "+REL_PRIMA+".":"")+
+  return '<div class="grel"><span class="gesito nd" aria-hidden="true">'+icon("CLA",11)+
+    "</span><span>Tesina da consegnare il <b>"+fmt(parse(o.rel))+"</b>, "+quando+"."+
     '<span class="gpn2">'+ore+"</span></span></div>";
 }
 
