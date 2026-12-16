@@ -410,8 +410,6 @@ html[data-theme="light"] input[type=date],html[data-theme="light"] input[type=ti
 .vrow.rel{flex-direction:column;align-items:stretch;gap:5px}
 .vhint{margin:0;font-size:11.5px;line-height:1.4;color:var(--tx3)}
 .vhint.ko{color:var(--warn)}
-.vhint .vusa{margin-left:2px;font:inherit;color:var(--action);background:none;border:0;padding:0;
-  cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 /* lo spazio vuoto occupa una riga intera: cosi' gli interruttori di stato
    stanno sopra e le azioni sotto, invece di andare a capo a caso quando la
    colonna e' stretta */
@@ -1123,7 +1121,8 @@ td.tot b{color:var(--tx2);font-weight:500}
 .gsvg .gog{stroke:var(--line);stroke-width:1}
 .gsvg .ges{stroke:var(--tx2);stroke-width:1.5}
 .gsvg .grl{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 3}
-.glb.grll{top:2px;transform:translateX(calc(-100% - 4px));font-weight:400;color:var(--warn)}
+/* in basso: in alto, verso la fine, ci sono gia' "arrivi a" e l'obiettivo */
+.glb.grll{bottom:4px;transform:translateX(calc(-100% - 4px));font-weight:400;color:var(--warn)}
 .gleg .k.lr{width:2px;height:13px;border-radius:1px;background:var(--warn)}
 .grel{display:flex;align-items:flex-start;gap:8px;margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--tx2)}
 .grel b{color:var(--tx);font-weight:600}
@@ -3663,7 +3662,7 @@ function migrate(d){
       if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
       if(rel){
         const j=state.exams.findIndex(x=>x.mid===id&&x.rel);
-        const rr={mid:id,d:rel,t:"Consegna · "+nome,rel:1};
+        const rr={mid:id,d:rel,t:"Tesina · "+nome,rel:1};
         if(j>=0)state.exams[j]=rr;else state.exams.push(rr);
       }
       moved++;
@@ -3918,7 +3917,7 @@ function setRelazione(id,date){
   state.exams=state.exams||[];
   const i=state.exams.findIndex(x=>x.mid===id&&x.rel);
   if(date){
-    const rec={mid:id,d:date,t:"Consegna · "+o.name,rel:1};
+    const rec={mid:id,d:date,t:"Tesina · "+o.name,rel:1};
     if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
   }else if(i>=0)state.exams.splice(i,1);
 }
@@ -4331,13 +4330,18 @@ function picklist(){
         '" role="button" tabindex="0" title="'+
         (o.date?"Esame il "+o.date+" — clicca per cambiarlo":"Segna la data dell'esame")+
         '">'+(o.date?"esame "+fmt(parse(o.date)):"+ data d\'esame")+"</em>":"")+
-      /* la relazione, se ce n'e' una: arancione nella settimana prima, e
-         anche quando sta a meno di sette giorni dall'esame */
-      (o.kind!=="g"&&o.rel?'<em class="dat rel'+
-        ((daysTo(o.rel)>=0&&daysTo(o.rel)<=7)||(giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA)?" soon":"")+
-        '" role="button" tabindex="0" title="Consegna di relazione o tesina il '+o.rel+
-        (giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA?" — meno di "+REL_PRIMA+" giorni prima dell\'esame":"")+
-        '">consegna '+fmt(parse(o.rel))+"</em>":"");
+      /* La tesina ha la sua etichetta, separata da quella dell'esame (16
+         dicembre: "devo scegliere di selezionare sia il giorno dell'esame
+         che l'eventuale tesina, sono cose separate"). Vuota come quella
+         dell'esame: tratteggiata, col piu'. Piena: arancione nella settimana
+         prima, e anche quando sta a meno di sette giorni dall'esame. */
+      (o.kind!=="g"?'<em class="dat rel'+(o.rel?"":" vuota")+
+        (o.rel&&((daysTo(o.rel)>=0&&daysTo(o.rel)<=7)||(giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA))?" soon":"")+
+        '" role="button" tabindex="0" title="'+
+        (o.rel?"Consegna della tesina il "+o.rel+
+          (giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA?" — meno di "+REL_PRIMA+" giorni prima dell\'esame":"")+
+          " — clicca per cambiarla":"Segna la consegna della tesina, se c\'è")+
+        '">'+(o.rel?"tesina "+fmt(parse(o.rel)):"+ tesina")+"</em>":"");
     const cl=clash[o.id];
     b.title=tgt?(hrs(h)+" in piano su "+tgt+" h · "+hrs(fh)+" già fatte"):"";
     b.style.setProperty("--mc",o.color);
@@ -4649,28 +4653,23 @@ function editForm(o){
   /* la relazione, per le materie che ne chiedono una: facoltativa */
   const rl=document.createElement("input");
   rl.type="date";rl.className="dt rl";rl.value=o.rel||"";
-  rl.setAttribute("aria-label","Consegna di relazione o tesina");
+  rl.setAttribute("aria-label","Consegna della tesina");
   rl.onchange=()=>{
     setRelazione(o.id,rl.value||"");
-    save(rl.value?"Consegna segnata":"Consegna tolta");
+    save(rl.value?"Consegna della tesina segnata":"Consegna della tesina tolta");
     commit();rifai();
   };
   const nota=document.createElement("p");nota.className="vhint";
   const gg=giorniRelEsame(o);
   if(o.rel&&gg!=null&&gg<REL_PRIMA){
     nota.classList.add("ko");
-    nota.textContent=(gg<0?"La consegna è dopo l\'esame":"Consegna a "+gg+(gg===1?" giorno":" giorni")+
+    nota.textContent=(gg<0?"La tesina si consegna dopo l\'esame":"Tesina a "+gg+(gg===1?" giorno":" giorni")+
       " dall\'esame")+": ne servono almeno "+REL_PRIMA+".";
   }else if(o.rel&&gg!=null){
-    nota.textContent=gg+" giorni prima dell\'esame.";
-  }else if(!o.rel&&o.date){
-    const ult=iso(addDays(parse(o.date),-REL_PRIMA));
-    nota.textContent="Se c\'è una relazione o una tesina, va consegnata entro il "+fmt(parse(ult))+" ("+REL_PRIMA+" giorni prima). ";
-    const usa=document.createElement("button");usa.type="button";usa.className="vusa";
-    usa.textContent="Metti il "+fmt(parse(ult));
-    usa.onclick=()=>{setRelazione(o.id,ult);save("Consegna segnata");commit();rifai();};
-    nota.appendChild(usa);
-  }else nota.textContent="Facoltativa: solo per le materie con una relazione o una tesina da consegnare.";
+    nota.textContent="Tesina "+gg+" giorni prima dell\'esame.";
+  }else if(o.rel){
+    nota.textContent="Tesina senza data d\'esame.";
+  }else nota.textContent="Facoltativa: solo se la materia ha una tesina da consegnare. È separata dalla data d\'esame.";
 
   const r1=riga();
   r1.appendChild(campo("nome",nm));
@@ -4679,7 +4678,7 @@ function editForm(o){
   r2.appendChild(campo("data d\'esame",dt));
   r2.appendChild(campo("ora",tmEl,true));
   const r2b=riga("rel");
-  r2b.appendChild(campo("consegna relazione o tesina",rl));
+  r2b.appendChild(campo("consegna tesina",rl));
   r2b.appendChild(nota);
 
   /* l\'esame o l\'hai dato o no: e\' un interruttore, non un campo da compilare */
@@ -6366,7 +6365,7 @@ function mirino(plot,x,y){
   if(c.dovresti)righe.push("dovresti essere a: "+num1(c.dovresti(g))+" h");
   if(g>=c.oggi&&c.proiez)righe.push("col tuo ritmo: "+num1(c.proiez(g))+" h");
   if(c.esame!=null&&g===c.esame)righe.push("è il giorno dell’esame");
-  if(c.rel!=null&&g===c.rel)righe.push("è il giorno della consegna");
+  if(c.rel!=null&&g===c.rel)righe.push("si consegna la tesina");
   fumetto(fmt(d)+(g===c.oggi?" · oggi":""),righe,x,y);
 }
 function semSummary(){
@@ -6449,7 +6448,7 @@ function semSummary(){
         '<span><i class="k lp"></i>col tuo ritmo</span>'+
         '<span><i class="k ld"></i>dove dovresti essere</span>'+
         '<span><i class="k le"></i>esame</span>'+
-        (righe.some(r=>r.o.rel)?'<span><i class="k lr"></i>consegna</span>':"")+'</div>'+
+        (righe.some(r=>r.o.rel)?'<span><i class="k lr"></i>tesina</span>':"")+'</div>'+
       righe.map(r=>corsa(r,perGiorno[r.o.id]||{},primo[r.o.id],ultimo[r.o.id],(futuro[r.o.id]||0)/PERQ)).join("")+
       "</div>";
   }
@@ -6687,7 +6686,7 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
   const etichette=
     '<span class="gdot" style="--c:'+o.color+';left:'+pc(iOggi)+';bottom:'+pv(oraV)+'"></span>'+
     '<span class="glb" style="left:'+pc(iOggi)+';bottom:calc('+pv(oraV)+' + 8px)">'+num1(oraV)+" h</span>"+
-    (relDentro?'<span class="glb grll" style="left:'+pc(nRel)+'">consegna '+fmt(parse(o.rel))+"</span>":"")+
+    (relDentro?'<span class="glb grll" style="left:'+pc(nRel)+'">tesina '+fmt(parse(o.rel))+"</span>":"")+
     (linea!=null?'<span class="glb gmtl" style="left:4px;bottom:calc('+pv(linea)+' + 3px)">'+lineaEt+"</span>":"")+
     (pProiez&&fineProiez>iOggi?'<span class="glb gprl" style="left:'+pc(fineProiez)+';bottom:calc('+pv(arrivo)+' + 6px)">arrivi a '+num1(arrivo)+" h</span>":"");
   const fineEt=vista==="esame"?null:new Date(oggiD.getFullYear(),oggiD.getMonth()+1,0);
@@ -6751,14 +6750,14 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
 function relRiga(r){
   const o=r.o;if(!o.rel)return "";
   const g=daysTo(o.rel),ge=giorniRelEsame(o);
-  if(g<0)return '<div class="grel"><span>Consegnata il '+fmt(parse(o.rel))+".</span></div>";
+  if(g<0)return '<div class="grel"><span>Tesina consegnata il '+fmt(parse(o.rel))+".</span></div>";
   const quando=g===0?"oggi":(g===1?"domani":"fra "+g+" giorni");
   const poco=ge!=null&&ge<REL_PRIMA;
   const ore=r.relF||r.relP
     ?" Progetto e tesina: <b>"+num1(r.relF)+" h</b> fatte, "+num1(r.relP)+" h in piano entro la consegna."
     :" Nessun blocco di progetto o tesina in piano entro la consegna.";
   return '<div class="grel'+(poco?" ko":"")+'"><span class="gesito '+(poco?"ko":"nd")+'" aria-hidden="true">'+
-    (poco?"!":icon("CLA",11))+"</span><span>Relazione o tesina da consegnare il <b>"+fmt(parse(o.rel))+"</b>, "+quando+"."+
+    (poco?"!":icon("CLA",11))+"</span><span>Tesina da consegnare il <b>"+fmt(parse(o.rel))+"</b>, "+quando+"."+
     (poco?" <b>"+(ge<0?"È dopo l’esame":"Solo "+ge+(ge===1?" giorno":" giorni")+" prima dell’esame")+
       "</b>: ne servono almeno "+REL_PRIMA+".":"")+
     '<span class="gpn2">'+ore+"</span></span></div>";

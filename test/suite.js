@@ -3978,7 +3978,7 @@
     var m1=map()[o.id],sc=(state.exams||[]).filter(function(x){return x.mid===o.id;});
     var gg=giorniRelEsame(m1);
     picklist();
-    var chip=[].some.call(document.querySelectorAll(".pnm em.dat.rel"),function(e){return /consegna/.test(e.textContent);});
+    var chip=[].some.call(document.querySelectorAll(".pnm em.dat.rel"),function(e){return /tesina/.test(e.textContent);});
     semSummary();
     var riga=document.querySelector("#semBody .grel"),testo=riga?riga.textContent:"";
     /* cambiare l'esame non deve mangiarsi la relazione */
@@ -4020,6 +4020,33 @@
     if(a3[1].a!=="LET")return "la lettura di Big data e' cambiata";
     if(lg[BIGDATA+"|CLA"]!==45||(BIGDATA+"|PRO") in lg)return "il registro dei minuti: "+JSON.stringify(lg);
     return dopo==="PRO"?true:"la conversione e' ripartita su un progetto messo dopo";});
+
+  /* 16 dicembre: "devo scegliere di selezionare sia il giorno dell'esame
+     che l'eventuale tesina, sono cose separate" */
+  t("esame e tesina hanno due etichette separate, e ognuna apre il suo campo",function(){
+    pulisci();apri();
+    var o=it.filter(function(x){return x.kind==="c";})[0];
+    setDataEsame(o.id,"","");setRelazione(o.id,"");
+    editId=null;picklist();
+    var riga=function(){return [].find.call(document.querySelectorAll("#picklist .prow"),function(r){
+      return r.querySelector(".pnm")&&r.querySelector(".pnm").textContent.indexOf(o.short||o.name)>=0||
+        (r.textContent.indexOf(o.name)>=0);});};
+    var r=riga(),es=r&&r.querySelector("em.dat:not(.rel)"),te=r&&r.querySelector("em.dat.rel");
+    var testi=[es&&es.textContent,te&&te.textContent].join(" | ");
+    if(te)te.click();
+    var att=document.activeElement,suoCampo=att&&att.classList.contains("rl");
+    /* la tesina senza esame si mette lo stesso, e l'esame non nasce */
+    setRelazione(o.id,iso(addDays(new Date(),20)));
+    var m1=map()[o.id];
+    editId=null;picklist();
+    var te2=riga()&&riga().querySelector("em.dat.rel"),es2=riga()&&riga().querySelector("em.dat:not(.rel)");
+    var dopo=[es2&&es2.textContent,te2&&te2.textContent].join(" | ");
+    setRelazione(o.id,"");editId=null;picklist();
+    if(!es||!te)return "le etichette sono: "+testi;
+    if(!/\+ data d.esame/.test(es.textContent)||!/\+ tesina/.test(te.textContent))return "vuote dicono: "+testi;
+    if(!suoCampo)return "cliccando + tesina il fuoco va su "+(att&&att.className);
+    if(m1.date)return "segnando la tesina e' nata una data d'esame: "+m1.date;
+    return /\+ data d.esame/.test(dopo)&&/tesina \d/.test(dopo)?true:"con la sola tesina: "+dopo;});
 
   /* 16 dicembre: le date nuove, con la tesina sette giorni prima */
   t("le date nuove degli esami arrivano una volta sola, con le consegne",function(){
