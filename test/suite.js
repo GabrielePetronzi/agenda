@@ -750,18 +750,19 @@
 
 
   /* ---------- grafici ---------- */
-  /* dal 27 settembre: la corsa di ogni materia, il calendario, le ore saltate */
-  t("i grafici sono tre, sempre aperti",function(){
+  /* dal 27 settembre: la corsa di ogni materia, il calendario, le ore
+     saltate; dal 16 dicembre anche lo storico di ogni materia */
+  t("i grafici sono quattro, sempre aperti",function(){
     semSummary();
     if(document.getElementById("semToggle"))return "c'e' ancora il pulsante per aprirli";
     if(document.querySelector("#semBody details,#semBody summary"))return "c'e' ancora qualcosa da aprire";
-    return eq(document.querySelectorAll("#semBody .graf").length,3);});
+    return eq(document.querySelectorAll("#semBody .graf").length,4);});
   t("con solo settimane future le ore saltate non contano niente",function(){
     pulisci();
     var futura=iso(addDays(new Date(),21));
     placeRun(futura,H0,{i:it[0].id,a:"LET",len:2},0);   /* mai spuntata */
     state.semOpen=true;semSummary();
-    var gg=document.querySelectorAll("#semBody .graf"),nota=gg[gg.length-1].querySelector(".gnota").textContent;
+    var gg=document.querySelectorAll("#semBody .graf:not(.gstor)"),nota=gg[gg.length-1].querySelector(".gnota").textContent;
     return nota.indexOf("non hai saltato niente")>=0?true:
       "dice: "+nota;});
 
@@ -1644,7 +1645,7 @@
     placeRun(iso(addDays(new Date(),-40)),HOURS[2],{i:a.id,a:"LET",len:8},0);   /* troppo vecchia */
     placeRun(iso(addDays(new Date(),14)),HOURS[2],{i:a.id,a:"LET",len:2},0);    /* futura */
     semSummary();
-    var r=[].map.call(document.querySelectorAll("#semBody .gsr"),function(e){
+    var r=[].map.call(document.querySelectorAll("#semBody .graf:not(.gstor) .gsr"),function(e){
       return e.querySelector(".gsn").textContent+"="+e.querySelector(".gsb b").textContent;});
     var atteso=[b.name+"=3 h",a.name+"=1 h"].join(",");
     return r.join(",")===atteso?true:"righe: "+r.join(" | ")+" (attese "+atteso+")";});
@@ -1719,7 +1720,7 @@
      devono contarlo. */
   t("passata l'ora di un blocco non fatto, i grafici lo contano da soli",function(){
     pulisci();apri();
-    var somma=function(){return [].reduce.call(document.querySelectorAll("#semBody .gsr .gsb b"),
+    var somma=function(){return [].reduce.call(document.querySelectorAll("#semBody .graf:not(.gstor) .gsr .gsb b"),
       function(a,e){return a+parseFloat(e.textContent.replace(",","."));},0);};
     var ferma=function(ora,f){
       var Vero=Date,fisso=new Vero();fisso.setHours(ora,0,0,0);
@@ -1787,7 +1788,7 @@
     semSummary();
     var nomi=[].map.call(document.querySelectorAll("#semBody .gp .gph b"),function(e){return e.textContent;});
     var leg=[].map.call(document.querySelectorAll("#semBody .gleg span"),function(e){return e.textContent;}).join("|");
-    var tot=[].reduce.call(document.querySelectorAll("#semBody .gsr .gsb b"),function(x,e){return x+parseFloat(e.textContent.replace(",","."));},0);
+    var tot=[].reduce.call(document.querySelectorAll("#semBody .graf:not(.gstor) .gsr .gsb b"),function(x,e){return x+parseFloat(e.textContent.replace(",","."));},0);
     var c=" · "+DSH[(parse(ieri).getDay()+6)%7]+" "+fmt(parse(ieri));
     var q=[].find.call(document.querySelectorAll("#semBody .gcal i[data-tip]"),function(e){return e.getAttribute("aria-label").indexOf(c)>=0;});
     state.pass={};
@@ -2190,7 +2191,7 @@
     [HOURS[6],HOURS[16]].forEach(function(sl){var a=at(ck(ieri,sl)).slice();if(a[0]){delete a[0].done;a[0].nd=1;setAt(ck(ieri,sl),a);}});
     semSummary();
     var leg=[].map.call(document.querySelectorAll("#semBody .gleg span"),function(e){return e.textContent;}).join(" ");
-    var tot=[].reduce.call(document.querySelectorAll("#semBody .gsr .gsb b"),function(a,e){return a+parseFloat(e.textContent.replace(",","."));},0);
+    var tot=[].reduce.call(document.querySelectorAll("#semBody .graf:not(.gstor) .gsr .gsb b"),function(a,e){return a+parseFloat(e.textContent.replace(",","."));},0);
     if(/Lavoro|NASPI/.test(leg))return "fra le materie delle ore saltate c'e': "+leg;
     return tot===1?true:"ore saltate contate: "+tot+" (attesa 1: la lettura; lavoro e NASPI no)";});
 
@@ -3926,12 +3927,13 @@
     if(sei!=="PRO")return "il tasto 6 sceglie "+sei+" (atteso Progetto)";
     if(!bl)return "il blocco di laboratorio gia' in griglia non si vede";
     return daSola("LAB")?"il laboratorio si spunterebbe da solo":true;});
-  /* 9 novembre: "aggiungi l'attivita' Claude, selezionabile anche senza materia" */
-  t("Claude si dipinge con o senza materia, si spunta col timer e non a mano",function(){
+  /* 9 novembre: "aggiungi l'attivita' Claude, selezionabile anche senza materia";
+     16 dicembre: si chiama Tesina */
+  t("Tesina si dipinge con o senza materia, si spunta col timer e non a mano",function(){
     return alle(23,function(){
       pulisci();apri();
       var d=iso(new Date()),pennello=state.brush,att=state.act;
-      var bott=[].some.call(document.querySelectorAll("#tools .tool"),function(b){return /Claude/.test(b.textContent);});
+      var bott=[].some.call(document.querySelectorAll("#tools .tool"),function(b){return /Tesina/.test(b.textContent);});
       state.act="CLA";state.brush=null;var senza=brushNow();
       state.brush=it[0].id;var con=brushNow();
       var voce=map()[CLAUDEID];
@@ -3944,14 +3946,110 @@
       /* alle 23 il timer prende il blocco cominciato piu' di recente, quello delle 20 */
       var q=[36,37,40,41].map(function(k){return vero(at(ck(d,k))[0])?"■":"□";}).join("");
       pomStop(true);pomAskBlock(false);state.brush=pennello;state.act=att;
-      if(!bott)return "fra le attivita' non c'e' il pulsante Claude";
+      if(!bott)return "fra le attivita' non c'e' il pulsante Tesina";
       if(senza!==CLAUDEID)return "senza materia dipinge "+senza;
       if(con!==it[0].id)return "con una materia scelta dipinge "+con;
-      if(!voce||voce.color!=="#FFA989")return "la voce Claude non c'e' o non e' corallo chiaro";
+      if(!voce||voce.color!=="#FFA989"||voce.name!=="Tesina")return "la voce Tesina non c'e' o non e' corallo chiaro";
       if(dasolo)return "passata l'ora si e' spuntato da solo";
       if(vero(v))return "la spunta a mano conta come fatta";
-      return q.indexOf("■")>=0?true:"la sessione di Claude non l'ha spuntato: "+q;
+      return q.indexOf("■")>=0?true:"la sessione di tesina non l'ha spuntato: "+q;
     });});
+
+  /* 16 dicembre: "in alcune materie ho da consegnare una relazione 7 giorni
+     almeno prima dell'esame" */
+  t("la consegna della relazione sta accanto all'esame senza toccarlo",function(){
+    pulisci();apri();
+    var o=it[0],esame=iso(addDays(new Date(),40)),rel=iso(addDays(new Date(),36));
+    placeRun(iso(addDays(new Date(),1)),HOURS[0],{i:o.id,a:"PRO",len:2},0);
+    setDataEsame(o.id,esame,"09:00");
+    setRelazione(o.id,rel);
+    var m1=map()[o.id],sc=(state.exams||[]).filter(function(x){return x.mid===o.id;});
+    var gg=giorniRelEsame(m1);
+    picklist();
+    var chip=[].some.call(document.querySelectorAll(".pnm em.dat.rel"),function(e){return /consegna/.test(e.textContent);});
+    semSummary();
+    var riga=document.querySelector("#semBody .grel"),testo=riga?riga.textContent:"";
+    /* cambiare l'esame non deve mangiarsi la relazione */
+    setDataEsame(o.id,iso(addDays(new Date(),50)),"");
+    var m2=map()[o.id],sc2=(state.exams||[]).filter(function(x){return x.mid===o.id;});
+    setRelazione(o.id,"");setDataEsame(o.id,"","");
+    var resta=(state.exams||[]).filter(function(x){return x.mid===o.id;}).length;
+    if(m1.rel!==rel)return "la materia non ha la relazione: "+m1.rel;
+    if(sc.length!==2)return "fra le scadenze ce ne sono "+sc.length+" invece di 2 (esame e relazione)";
+    if(gg!==4)return "fra consegna ed esame "+gg+" giorni invece di 4";
+    if(m2.rel!==rel||sc2.length!==2||!sc2.some(function(x){return x.rel&&x.d===rel;}))return "spostando l'esame la relazione e' cambiata";
+    if(!chip)return "nell'elenco delle materie la relazione non si vede";
+    if(!/almeno 7/.test(testo))return "il grafico non avvisa che 4 giorni prima dell'esame non bastano: "+testo;
+    if(!/1 h in piano/.test(testo))return "il grafico non conta l'ora di progetto entro la consegna: "+testo;
+    return resta?"tolte tutt'e due, restano "+resta+" scadenze":true;});
+
+  /* 16 dicembre: "tutte le ore di progetto che abbiamo fatto per big data
+     convertile in tesina". Una volta sola, e senza far nascere spunte. */
+  t("il progetto di Big data diventa tesina una volta sola, con le spunte com'erano",function(){
+    pulisci();apri();
+    var altra=it.filter(function(o){return o.id!==BIGDATA&&o.kind!=="g";})[0].id;
+    var k1=ck(G[0],H0),k2=ck(G[0],H0+1),k3=ck(G[1],H0);
+    state.cells[k1]=[{i:BIGDATA,a:"PRO",done:1},{i:altra,a:"PRO"}];
+    state.cells[k2]=[{i:BIGDATA,a:"PRO",done:1,m:1}];
+    state.cells[k3]=[{i:BIGDATA,a:"PRO"},{i:BIGDATA,a:"LET",done:1}];
+    state.log={"x":{}};state.log.x[BIGDATA+"|PRO"]=40;state.log.x[BIGDATA+"|CLA"]=5;
+    var d=JSON.parse(payload());d.v=8;
+    adopt(d);
+    var a1=at(k1),a2=at(k2),a3=at(k3),lg=state.log.x;
+    /* gia' convertito: un blocco di progetto messo dopo resta progetto */
+    state.cells[k3]=[{i:BIGDATA,a:"PRO"}];
+    adopt(JSON.parse(payload()));
+    var dopo=at(k3)[0].a;
+    pulisci();apri();
+    if(a1[0].a!=="CLA"||a1[0].done!==1||a1[0].m)return "il progetto fatto col timer non e' diventato tesina fatta: "+JSON.stringify(a1[0]);
+    if(a1[1].a!=="PRO")return "il progetto di un'altra materia e' cambiato";
+    if(a2[0].a!=="CLA"||!a2[0].m)return "lo spuntato a mano non e' rimasto spuntato a mano: "+JSON.stringify(a2[0]);
+    if(a3[0].a!=="CLA"||a3[0].done)return "il progetto da fare e' cambiato di spunta: "+JSON.stringify(a3[0]);
+    if(a3[1].a!=="LET")return "la lettura di Big data e' cambiata";
+    if(lg[BIGDATA+"|CLA"]!==45||(BIGDATA+"|PRO") in lg)return "il registro dei minuti: "+JSON.stringify(lg);
+    return dopo==="PRO"?true:"la conversione e' ripartita su un progetto messo dopo";});
+
+  /* 16 dicembre: le date nuove, con la tesina sette giorni prima */
+  t("le date nuove degli esami arrivano una volta sola, con le consegne",function(){
+    pulisci();apri();
+    state.exams=[{mid:"c:1009070",d:"2027-01-18",t:"Big data",hm:"09:00"},{d:"2027-03-01",t:"promemoria"}];
+    var d=JSON.parse(payload());d.v=9;
+    var piano=state.piano;
+    adopt(d);
+    var o=JSON.parse(JSON.stringify(state.over)),ex=state.exams.slice();
+    var bd=ex.filter(function(x){return x.mid==="c:1009070";});
+    var es=function(c){return (o["c:"+c]||{}).d;},rl=function(c){return (o["c:"+c]||{}).rel;};
+    var conta=ex.length,promemoria=ex.some(function(x){return !x.mid&&x.t==="promemoria";});
+    /* spostata a mano dopo: non torna indietro */
+    setDataEsame("c:1009066","2027-02-06","");
+    adopt(JSON.parse(payload()));
+    var resta=(state.over["c:1009066"]||{}).d;
+    pulisci();state.piano=piano;apri();
+    if(es("1009070")!=="2027-01-08"||rl("1009070")!=="2027-01-01")return "Big data: "+es("1009070")+" / "+rl("1009070");
+    if(es("1014073")!=="2027-01-18"||rl("1014073")!=="2027-01-11")return "Forense: "+es("1014073")+" / "+rl("1014073");
+    if(es("1009066")!=="2027-02-04"||rl("1009066"))return "Dichiarativa: "+es("1009066")+" / "+rl("1009066");
+    if(es("1014075")!=="2027-02-11"||rl("1014075"))return "Reti: "+es("1014075")+" / "+rl("1014075");
+    if(bd.length!==2||bd.some(function(x){return !x.rel&&x.hm;}))return "le scadenze di Big data: "+JSON.stringify(bd);
+    if(conta!==7||!promemoria)return "scadenze in tutto "+conta+" invece di 7, promemoria "+promemoria;
+    return resta==="2027-02-06"?true:"la data cambiata a mano e' tornata "+resta;});
+
+  /* 16 dicembre: "lo storico per ogni materia di quant'e' in numero di ore e
+     percentuale delle varie attivita'" */
+  t("lo storico di una materia dice ore e percentuale di ogni attivita', solo fatte davvero",function(){
+    pulisci();apri();
+    var ieri=iso(addDays(new Date(),-1)),o=it[0];
+    placeRun(ieri,HOURS[0],{i:o.id,a:"LET",len:6,done:1},0);     /* 3 h di lettura */
+    placeRun(ieri,HOURS[6],{i:o.id,a:"ESE",len:2,done:1},0);     /* 1 h di esercizi */
+    placeRun(ieri,HOURS[8],{i:o.id,a:"SCH",len:2,done:1,m:1},0); /* a mano: non conta */
+    placeRun(ieri,HOURS[10],{i:o.id,a:"SCH",len:4},0);           /* saltate: non contano */
+    semSummary();
+    var g=document.querySelector("#semBody .gstor .gst");
+    var tot=g&&g.querySelector(".gsth u").textContent;
+    var righe=g?[].map.call(g.querySelectorAll(".gsr"),function(r){
+      return r.querySelector(".gsn").textContent+"="+r.querySelector(".gsb b").textContent+"/"+r.querySelector(".gpc").textContent;}).join(" "):"";
+    if(!g)return "lo storico non c'e'";
+    if(tot!=="4 h")return "in tutto dice "+tot+" invece di 4 h";
+    return eq(righe,"Lettura=3 h/75% Esercizi=1 h/25%","le attivita' ");});
 
   t("la spunta a mano resta tale dopo un ricarico e uno spostamento di corsia",function(){
     pulisci();apri();

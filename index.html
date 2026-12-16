@@ -407,6 +407,11 @@ html[data-theme="light"] input[type=date],html[data-theme="light"] input[type=ti
 .vf input.dt,.vf input.tm,.vf input.cfu{font-family:"DM Mono",monospace;font-size:12px}
 .vf input.cfu{text-align:center}
 .vrow.bts{gap:6px}
+.vrow.rel{flex-direction:column;align-items:stretch;gap:5px}
+.vhint{margin:0;font-size:11.5px;line-height:1.4;color:var(--tx3)}
+.vhint.ko{color:var(--warn)}
+.vhint .vusa{margin-left:2px;font:inherit;color:var(--action);background:none;border:0;padding:0;
+  cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 /* lo spazio vuoto occupa una riga intera: cosi' gli interruttori di stato
    stanno sopra e le azioni sotto, invece di andare a capo a caso quando la
    colonna e' stretta */
@@ -1117,6 +1122,21 @@ td.tot b{color:var(--tx2);font-weight:500}
 .gsvg .gmt{stroke:var(--tx3);stroke-width:1}
 .gsvg .gog{stroke:var(--line);stroke-width:1}
 .gsvg .ges{stroke:var(--tx2);stroke-width:1.5}
+.gsvg .grl{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 3}
+.glb.grll{top:2px;transform:translateX(calc(-100% - 4px));font-weight:400;color:var(--warn)}
+.gleg .k.lr{width:2px;height:13px;border-radius:1px;background:var(--warn)}
+.grel{display:flex;align-items:flex-start;gap:8px;margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--tx2)}
+.grel b{color:var(--tx);font-weight:600}
+/* 4 — lo storico di ogni materia */
+.gst{padding:12px 0 4px;border-top:1px solid var(--line-soft)}
+.gsth{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.gsth i{flex:0 0 auto;width:9px;height:9px;border-radius:2px;align-self:center}
+.gsth b{font-size:13px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsth em{font-style:normal;font-size:11.5px;color:var(--done)}
+.gsth u{text-decoration:none;font-size:12px;color:var(--tx);font-variant-numeric:tabular-nums}
+.gst .gsn svg{flex:0 0 auto;color:var(--tx3)}
+.gst .gss.gpc{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+@media (max-width:620px){.gst .gss.gpc{display:inline}.gst .gsr{grid-template-columns:minmax(0,110px) minmax(0,1fr) auto}}
 .gsvg .gdv{stroke:var(--tx3);stroke-width:1.5;stroke-linecap:round}
 .gsvg .gft{stroke:var(--c);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .gsvg .gpr{stroke:var(--c);stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round}
@@ -1901,8 +1921,9 @@ const ICON={
   NAS:'<path d="M12 4.6a4.4 4.4 0 1 0 0 6.8"/><path d="M3.2 6.9h6.4M3.2 9.1h6.4"/>',
   /* una montagna con la sua cima */
   ARR:'<path d="M1.6 13.2 6.3 4.4l3 5.4 1.7-2.6 3.4 6z"/><path d="M5.1 6.6l1.2 1 1.1-.9"/>',
-  /* una stella a otto raggi: le idee che vengono parlandone con Claude */
-  CLA:'<path d="M8 1.8v4.4M8 9.8v4.4M1.8 8h4.4M9.8 8h4.4M3.6 3.6l2.9 2.9M9.5 9.5l2.9 2.9M12.4 3.6 9.5 6.5M6.5 9.5l-2.9 2.9"/>',
+  /* un foglio con l'angolo piegato e le righe: la tesina (era Claude fino
+     al 16 dicembre) */
+  CLA:'<path d="M3.8 1.8h5.6l2.8 2.8v9.6H3.8z"/><path d="M9.4 1.8v2.8h2.8M5.8 7.6h4.4M5.8 10h4.4M5.8 12.2h2.6"/>',
   PAI:'<path d="M1.8 6.2 8 3.2l6.2 3-6.2 3z"/><path d="M4.4 7.6v3.2c0 .9 1.6 1.8 3.6 1.8s3.6-.9 3.6-1.8V7.6M13.2 6.6v3.4"/>',
   LAV:'<rect x="1.9" y="5.1" width="12.2" height="7.7" rx="1.3"/>'+
       '<path d="M5.9 5.1V3.8a1.1 1.1 0 0 1 1.1-1.1h2a1.1 1.1 0 0 1 1.1 1.1v1.3"/>'+
@@ -2183,8 +2204,10 @@ const ACTS=[
   /* 9 novembre: "aggiungi l'attivita' Claude, selezionabile anche senza
      materia". Come il ripasso: con una materia scelta va a lei, senza va
      sulla voce "Claude", in corallo. Si fa col timer come lo studio, e la
-     spunta a mano non conta. */
-  {k:"CLA",n:"Claude"}
+     spunta a mano non conta. 16 dicembre: "al posto dell'attivita' Claude
+     metti Tesina". Cambia il nome, non la chiave: i blocchi gia' in griglia,
+     il registro dei minuti e i salvataggi restano validi. */
+  {k:"CLA",n:"Tesina"}
 ];
 
 const ANNI_ROMANI=["I","II","III","IV","V","VI"];
@@ -2535,7 +2558,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:8,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:10,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3605,8 +3628,61 @@ function migrate(d){
       if(c){state.cells[k]=arr;moved++;}
     });
   }
-  state.v=8;
+  /* v9: 16 dicembre, "tutte le ore di progetto che abbiamo fatto per big
+     data convertile in tesina". Una volta sola, su tutti i piani e tutte le
+     date: ogni mezz'ora di Big data con attivita' Progetto diventa Tesina.
+     Cambia solo l'etichetta: la spunta resta quella che era (fatta, da fare
+     o spuntata a mano), e i minuti del registro passano da una voce
+     all'altra senza crescere. I blocchi di progetto di Big data messi dopo
+     restano progetto. */
+  if(!d.v||d.v<9)moved+=convertiAttivita(BIGDATA,"PRO","CLA");
+  /* v10: 16 dicembre, le date nuove degli esami. Big data l'8 gennaio e
+     informatica forense il 18, tutt'e due con la tesina da consegnare sette
+     giorni prima; programmazione dichiarativa il 4 febbraio, teoria delle
+     reti l'11. Scritte direttamente nel piano di informatica, qualunque
+     piano sia aperto. L'ora dell'esame resta solo se il giorno non cambia. */
+  if(!d.v||d.v<10){
+    const corsi=Object.keys(PIANI.LM18.corsi).reduce((a,y)=>a.concat(PIANI.LM18.corsi[y]||[]),[]);
+    [["1009070","2027-01-08","2027-01-01"],["1014073","2027-01-18","2027-01-11"],
+     ["1009066","2027-02-04",""],["1014075","2027-02-11",""]].forEach(([c,es,rel])=>{
+      const k=corsi.find(x=>x.c===c);if(!k)return;
+      const id="c:"+c;state.over=state.over||{};
+      const ov=Object.assign({},state.over[id]||{});
+      ov.d=es;if(rel)ov.rel=rel;state.over[id]=ov;
+      const nome=ov.n||k.n;
+      state.exams=state.exams||[];
+      const i=state.exams.findIndex(x=>x.mid===id&&!x.rel),vec=i>=0?state.exams[i]:null;
+      const rec={mid:id,d:es,t:nome};if(vec&&vec.hm&&vec.d===es)rec.hm=vec.hm;
+      if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
+      if(rel){
+        const j=state.exams.findIndex(x=>x.mid===id&&x.rel);
+        const rr={mid:id,d:rel,t:"Consegna · "+nome,rel:1};
+        if(j>=0)state.exams[j]=rr;else state.exams.push(rr);
+      }
+      moved++;
+    });
+  }
+  state.v=10;
   if(moved)save();
+}
+const BIGDATA="c:1009070";
+/* Le mezz'ore di una materia con un'attivita' passano a un'altra. Torna
+   quante ne ha cambiate. Non tocca done ne' m: non nasce nessuna spunta. */
+function convertiAttivita(mid,da,a){
+  let n=0;
+  Object.keys(state.cells).forEach(k=>{
+    const arr=state.cells[k];if(!Array.isArray(arr))return;
+    if(!arr.some(v=>v&&v.i===mid&&v.a===da))return;
+    state.cells[k]=arr.map(v=>{
+      if(!(v&&v.i===mid&&v.a===da))return v;
+      n++;return Object.assign({},v,{a:a});});
+  });
+  const log=state.log||{},f0=mid+"|"+da,f1=mid+"|"+a;
+  Object.keys(log).forEach(g=>{
+    const day=log[g];if(!day||!(f0 in day))return;
+    day[f1]=(day[f1]||0)+day[f0];delete day[f0];
+  });
+  return n;
 }
 
 /* ============================================================
@@ -3770,7 +3846,7 @@ function allCourses(){
     if(seen.has(id))return;seen.add(id);
     const ov=state.over[id]||{};
     out.push({id:id,name:ov.n||c.n,short:ov.n?shortOf(ov.n):c.k,
-      cfu:(ov.c!=null?ov.c:c.u),date:ov.d||"",year:y,sem:c.p,kind:"c",
+      cfu:(ov.c!=null?ov.c:c.u),date:ov.d||"",rel:ov.rel||"",year:y,sem:c.p,kind:"c",
       ob:c.ob?1:0,alt:c.alt||""});
   }));
   return out;
@@ -3782,7 +3858,7 @@ function courses(){
     if(seen.has(c.c))return;seen.add(c.c);
     const id="c:"+c.c,ov=state.over[id]||{};
     out.push({id:id,name:ov.n||c.n,short:ov.n?shortOf(ov.n):c.k,
-      cfu:(ov.c!=null?ov.c:c.u),date:ov.d||"",kind:"c",
+      cfu:(ov.c!=null?ov.c:c.u),date:ov.d||"",rel:ov.rel||"",kind:"c",
       ob:c.ob?1:0,alt:c.alt||""});
   });
   return out;
@@ -3808,12 +3884,41 @@ function setDataEsame(id,date,hm){
 /* tiene allineata la scadenza di una materia con l'elenco delle scadenze */
 function syncExam(id,name,date,hm){
   state.exams=state.exams||[];
-  const i=state.exams.findIndex(x=>x.mid===id);
+  const i=state.exams.findIndex(x=>x.mid===id&&!x.rel);
   if(date){
     const rec={mid:id,d:date,t:name};
     if(hm)rec.hm=hm;
     if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
   }else if(i>=0)state.exams.splice(i,1);
+}
+/* La consegna della relazione. 16 dicembre: "in alcune materie ho da
+   consegnare una relazione 7 giorni almeno prima dell'esame, quindi vorrei
+   avere non solo la data dell'esame ma eventualmente anche la data di
+   consegna della relazione per capire se ce la faccio". Sta dove sta la data
+   d'esame — nella materia e fra le scadenze, segnata rel — cosi' si vede in
+   griglia e nel grafico "Ce la fai per l'esame?". */
+const REL_PRIMA=7;        /* giorni minimi fra consegna ed esame */
+function setRelazione(id,date){
+  const o=map()[id];if(!o)return;
+  if(id.indexOf("x:")===0){
+    normCustom();
+    const c=state.custom.find(x=>x.id===id);if(c)c.rel=date||"";
+  }else{
+    state.over=state.over||{};
+    const ov=Object.assign({},state.over[id]||{});
+    ov.rel=date||"";state.over[id]=ov;
+  }
+  state.exams=state.exams||[];
+  const i=state.exams.findIndex(x=>x.mid===id&&x.rel);
+  if(date){
+    const rec={mid:id,d:date,t:"Consegna · "+o.name,rel:1};
+    if(i>=0)state.exams[i]=rec;else state.exams.push(rec);
+  }else if(i>=0)state.exams.splice(i,1);
+}
+/* quanti giorni separano la consegna dall'esame, o null se manca una delle due */
+function giorniRelEsame(o){
+  if(!o||!o.rel||!o.date)return null;
+  return Math.round((parse(o.date)-parse(o.rel))/86400000);
 }
 /* le voci personali hanno un id stabile: rinominarle o eliminarne una
    non sposta le altre e non rompe gli slot già piazzati */
@@ -3823,7 +3928,7 @@ function normCustom(){
 }
 function voci(){
   normCustom();
-  return state.custom.map(c=>({id:c.id,name:c.name,cfu:c.cfu||0,date:c.d||"",
+  return state.custom.map(c=>({id:c.id,name:c.name,cfu:c.cfu||0,date:c.d||"",rel:c.rel||"",
     short:shortOf(c.name),kind:"x"}));
 }
 /* Cancellare una voce vuol dire cancellarla da tutte le parti. Prima toglieva
@@ -3979,7 +4084,7 @@ function items(){
   all.push({id:NASPIID,name:"NASPI",short:"NASPI",cfu:0,date:"",kind:"g"});
   all.push({id:PAIID,name:"Master PAI",short:"Master PAI",cfu:0,date:"",kind:"g"});
   all.push({id:CLIMBID,name:"Arrampicata",short:"Arrampicata",cfu:0,date:"",kind:"g"});
-  all.push({id:CLAUDEID,name:"Claude",short:"Claude",cfu:0,date:"",kind:"g"});
+  all.push({id:CLAUDEID,name:"Tesina",short:"Tesina",cfu:0,date:"",kind:"g"});
   /* anche ripasso libero e lavoro passano da MATCOL come tutte le altre: le
      due tinte scritte qui dentro erano rimaste indietro, e sul marrone del
      lavoro la scritta nera stava a 4,3 contro il 4,5 che serve */
@@ -4218,7 +4323,14 @@ function picklist(){
         (o.date&&daysTo(o.date)>=0&&daysTo(o.date)<=7?" soon":"")+
         '" role="button" tabindex="0" title="'+
         (o.date?"Esame il "+o.date+" — clicca per cambiarlo":"Segna la data dell'esame")+
-        '">'+(o.date?"esame "+fmt(parse(o.date)):"+ data d\'esame")+"</em>":"");
+        '">'+(o.date?"esame "+fmt(parse(o.date)):"+ data d\'esame")+"</em>":"")+
+      /* la relazione, se ce n'e' una: arancione nella settimana prima, e
+         anche quando sta a meno di sette giorni dall'esame */
+      (o.kind!=="g"&&o.rel?'<em class="dat rel'+
+        ((daysTo(o.rel)>=0&&daysTo(o.rel)<=7)||(giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA)?" soon":"")+
+        '" role="button" tabindex="0" title="Consegna di relazione o tesina il '+o.rel+
+        (giorniRelEsame(o)!=null&&giorniRelEsame(o)<REL_PRIMA?" — meno di "+REL_PRIMA+" giorni prima dell\'esame":"")+
+        '">consegna '+fmt(parse(o.rel))+"</em>":"");
     const cl=clash[o.id];
     b.title=tgt?(hrs(h)+" in piano su "+tgt+" h · "+hrs(fh)+" già fatte"):"";
     b.style.setProperty("--mc",o.color);
@@ -4257,19 +4369,18 @@ function picklist(){
     b.querySelector(".pen").onclick=e=>{
       e.stopPropagation();editId=editId===o.id?null:o.id;picklist();
     };
-    const dat=b.querySelector(".dat");
-    if(dat){
+    b.querySelectorAll(".dat").forEach(dat=>{
       const apri=e=>{
         e.stopPropagation();
         editId=o.id;picklist();
         /* aprire il modulo e basta lascia comunque da cercare quale dei tre
            campi sia la data: qui il calendario si apre da solo */
-        const campo=document.querySelector(".vedit.open input.dt");
+        const campo=document.querySelector(".vedit.open input."+(dat.classList.contains("rel")?"rl":"dt"));
         if(campo){campo.focus();try{campo.showPicker();}catch(_){}}
       };
       dat.onclick=apri;
       dat.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();apri(e);}};
-    }
+    });
     box.appendChild(b);
 
     const pick=document.createElement("div");
@@ -4520,7 +4631,7 @@ function editForm(o){
   dt.setAttribute("aria-label","Data dell\'esame");
   const tmEl=document.createElement("input");
   tmEl.type="time";tmEl.className="tm";tmEl.setAttribute("aria-label","Ora dell\'esame");
-  const ex0=(state.exams||[]).find(x=>x.mid===o.id);
+  const ex0=(state.exams||[]).find(x=>x.mid===o.id&&!x.rel);
   tmEl.value=(ex0&&ex0.hm)||"";
   dt.onchange=tmEl.onchange=()=>{
     setDataEsame(o.id,dt.value||"",tmEl.value||"");
@@ -4528,12 +4639,41 @@ function editForm(o){
     commit();rifai();
   };
 
+  /* la relazione, per le materie che ne chiedono una: facoltativa */
+  const rl=document.createElement("input");
+  rl.type="date";rl.className="dt rl";rl.value=o.rel||"";
+  rl.setAttribute("aria-label","Consegna di relazione o tesina");
+  rl.onchange=()=>{
+    setRelazione(o.id,rl.value||"");
+    save(rl.value?"Consegna segnata":"Consegna tolta");
+    commit();rifai();
+  };
+  const nota=document.createElement("p");nota.className="vhint";
+  const gg=giorniRelEsame(o);
+  if(o.rel&&gg!=null&&gg<REL_PRIMA){
+    nota.classList.add("ko");
+    nota.textContent=(gg<0?"La consegna è dopo l\'esame":"Consegna a "+gg+(gg===1?" giorno":" giorni")+
+      " dall\'esame")+": ne servono almeno "+REL_PRIMA+".";
+  }else if(o.rel&&gg!=null){
+    nota.textContent=gg+" giorni prima dell\'esame.";
+  }else if(!o.rel&&o.date){
+    const ult=iso(addDays(parse(o.date),-REL_PRIMA));
+    nota.textContent="Se c\'è una relazione o una tesina, va consegnata entro il "+fmt(parse(ult))+" ("+REL_PRIMA+" giorni prima). ";
+    const usa=document.createElement("button");usa.type="button";usa.className="vusa";
+    usa.textContent="Metti il "+fmt(parse(ult));
+    usa.onclick=()=>{setRelazione(o.id,ult);save("Consegna segnata");commit();rifai();};
+    nota.appendChild(usa);
+  }else nota.textContent="Facoltativa: solo per le materie con una relazione o una tesina da consegnare.";
+
   const r1=riga();
   r1.appendChild(campo("nome",nm));
   r1.appendChild(campo("CFU",cf,true));
   const r2=riga();
   r2.appendChild(campo("data d\'esame",dt));
   r2.appendChild(campo("ora",tmEl,true));
+  const r2b=riga("rel");
+  r2b.appendChild(campo("consegna relazione o tesina",rl));
+  r2b.appendChild(nota);
 
   /* l\'esame o l\'hai dato o no: e\' un interruttore, non un campo da compilare */
   const sup=document.createElement("button");
@@ -4573,7 +4713,7 @@ function editForm(o){
     };
     r3.appendChild(del);
   }
-  [r1,r2,r3].forEach(el=>wrap.appendChild(el));
+  [r1,r2,r2b,r3].forEach(el=>wrap.appendChild(el));
   return wrap;
 }
 
@@ -6169,6 +6309,41 @@ function gTip(){
   box.addEventListener("focusout",fumettoVia);
   window.addEventListener("scroll",fumettoVia,{passive:true});
 }
+/* 4 — lo storico di ogni materia. 16 dicembre: "voglio avere anche lo
+   storico per ogni materia di quant'e' in numero di ore e percentuale delle
+   varie attivita'". Le ore sono quelle fatte davvero, contate come in tutti
+   gli altri grafici: dal timer, le lezioni che si spuntano da sole e i
+   ripassi (un ripasso diviso fra piu' materie va a ognuna per la sua parte).
+   Su tutto il piano, non solo sul periodo: e' uno storico. Ci sono anche le
+   materie superate, che dagli altri grafici escono. */
+function storicoMaterie(storico,m){
+  const righe=Object.keys(storico).filter(id=>m[id]&&m[id].kind!=="g").map(id=>{
+    const att=Object.keys(storico[id]).map(a=>({a:a,h:storico[id][a]/PERQ})).filter(x=>x.h>0)
+      .sort((x,y)=>y.h-x.h);
+    return {o:m[id],att:att,tot:att.reduce((s,x)=>s+x.h,0)};
+  }).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot||a.o.name.localeCompare(b.o.name));
+  let h='<div class="graf gstor"><h4>Com’è fatta ogni materia</h4>'+
+    '<p class="gsub">Le ore fatte davvero in ogni materia, per attività, da quando hai cominciato</p>';
+  if(!righe.length)return h+'<p class="gnota">Ancora niente di fatto.</p></div>';
+  /* le percentuali arrotondate sommano a 100: il resto va alle piu' grandi */
+  const pct=att=>{
+    const tot=att.reduce((s,x)=>s+x.h,0),raw=att.map(x=>x.h/tot*100),
+      fl=raw.map(Math.floor);let resto=100-fl.reduce((s,x)=>s+x,0);
+    raw.map((x,i)=>({i:i,f:x-fl[i]})).sort((a,b)=>b.f-a.f).forEach(x=>{if(resto>0){fl[x.i]++;resto--;}});
+    return fl;};
+  h+=righe.map(r=>{
+    const p=pct(r.att),max=r.att[0].h;
+    return '<div class="gst"><div class="gsth"><i style="background:'+r.o.color+'"></i><b>'+esc(r.o.name)+'</b>'+
+        (state.pass&&state.pass[r.o.id]?"<em>superato</em>":"")+"<u>"+num1(r.tot)+" h</u></div>"+
+      '<div class="gsal">'+r.att.map((x,i)=>
+        '<div class="gsr"><span class="gsn">'+icon(x.a,12)+esc(actOf(x.a).n)+"</span>"+
+          '<span class="gsb"><i style="width:calc((100% - 60px) * '+(x.h/max).toFixed(4)+');background:'+r.o.color+'"'+
+            tip(num1(x.h)+" h · "+p[i]+"%",r.o.name+" · "+actOf(x.a).n)+"></i>"+
+          "<b>"+num1(x.h)+" h</b></span>"+
+          '<span class="gss gpc">'+p[i]+"%</span></div>").join("")+"</div></div>";
+  }).join("");
+  return h+"</div>";
+}
 /* le corse disegnate, per il mirino: materia → giorni e valori */
 const corse={};
 /* Il mirino: una riga verticale che segue il giorno sotto il puntatore, e il
@@ -6184,6 +6359,7 @@ function mirino(plot,x,y){
   if(c.dovresti)righe.push("dovresti essere a: "+num1(c.dovresti(g))+" h");
   if(g>=c.oggi&&c.proiez)righe.push("col tuo ritmo: "+num1(c.proiez(g))+" h");
   if(c.esame!=null&&g===c.esame)righe.push("è il giorno dell’esame");
+  if(c.rel!=null&&g===c.rel)righe.push("è il giorno della consegna");
   fumetto(fmt(d)+(g===c.oggi?" · oggi":""),righe,x,y);
 }
 function semSummary(){
@@ -6197,6 +6373,9 @@ function semSummary(){
   grafMezz=oggi+"."+ora;
   const perGiorno={},qui={},futuro={},primo={},ultimo={},cal={},superati=state.pass||{};
   const sett={},amano={},salt={},memoQ={};
+  /* storico: materia → attivita' → mezz'ore fatte davvero; relF/relP: le
+     ore di progetto e tesina fatte, e quelle in piano entro la consegna */
+  const storico={},relF={},relP={};
   let pianoTot=0;
   Object.keys(state.cells).forEach(k=>{
     const p=k.split("."),dt=p[p.length-2],sl=+p[p.length-1];
@@ -6221,8 +6400,13 @@ function semSummary(){
            gennaio si studia anche a dicembre, in un altro periodo */
         if(!primo[id]||dt<primo[id])primo[id]=dt;
         if(!ultimo[id]||dt>ultimo[id])ultimo[id]=dt;
-        if(q){const g=perGiorno[id]=perGiorno[id]||{};g[dt]=(g[dt]||0)+w;}
+        if(q){const g=perGiorno[id]=perGiorno[id]||{};g[dt]=(g[dt]||0)+w;
+          const st=storico[id]=storico[id]||{};st[v.a]=(st[v.a]||0)+w;}
         else if(futura)futuro[id]=(futuro[id]||0)+w;
+        if(m[id].rel&&(v.a==="PRO"||v.a==="CLA")){
+          if(q)relF[id]=(relF[id]||0)+w;
+          else if(futura&&dt<=m[id].rel)relP[id]=(relP[id]||0)+w;
+        }
         if(!dentro)return;
         /* Un esame segnato come superato sparisce dai grafici delle materie e
            delle ore saltate: non c'e' piu' niente da inseguire ne' da
@@ -6249,7 +6433,7 @@ function semSummary(){
     const o=m[id],tgt=targetH(o.cfu);
     if(!tgt)return null;
     const gg=o.date?Math.round((parse(o.date)-parse(oggi))/86400000):null;
-    return {o:o,tgt:tgt,gg:gg};
+    return {o:o,tgt:tgt,gg:gg,relF:(relF[id]||0)/PERQ,relP:(relP[id]||0)/PERQ};
   }).filter(Boolean).sort((a,b)=>(a.gg==null)-(b.gg==null)||(a.gg-b.gg)||a.o.name.localeCompare(b.o.name));
   if(righe.length){
     h+='<div class="graf"><h4>Ce la fai per l’esame?</h4>'+
@@ -6257,7 +6441,8 @@ function semSummary(){
       '<div class="gleg"><span><i class="k lf"></i>fatte</span>'+
         '<span><i class="k lp"></i>col tuo ritmo</span>'+
         '<span><i class="k ld"></i>dove dovresti essere</span>'+
-        '<span><i class="k le"></i>esame</span></div>'+
+        '<span><i class="k le"></i>esame</span>'+
+        (righe.some(r=>r.o.rel)?'<span><i class="k lr"></i>consegna</span>':"")+'</div>'+
       righe.map(r=>corsa(r,perGiorno[r.o.id]||{},primo[r.o.id],ultimo[r.o.id],(futuro[r.o.id]||0)/PERQ)).join("")+
       "</div>";
   }
@@ -6296,6 +6481,7 @@ function semSummary(){
     h+='<p class="gnota">Nell’ultimo mese non hai saltato niente.</p>';
   }
   h+="</div>";
+  h+=storicoMaterie(storico,m);
   box.innerHTML=h;
   const w=box.querySelector(".gcalw"),o=w&&w.querySelector("i.oggi");
   if(w&&o&&w.scrollWidth>w.clientWidth+1)
@@ -6447,6 +6633,9 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
       lineaEt="servono "+Math.round(tot)+" h nel mese";}
     if(conData){const ge=dd(inizio,parse(o.date));if(ge<=n)nEsame=ge;}
   }
+  /* la consegna della relazione, se cade dentro il grafico */
+  const nRel=o.rel?dd(inizio,parse(o.rel)):null;
+  const relDentro=nRel!=null&&nRel>=0&&nRel<=n;
   const iOggi=dd(inizio,oggiD);
   const fatte=[];let cum=0;
   for(let g=0;g<=iOggi;g++){cum+=(giorni[iso(addDays(inizio,g))]||0)/PERQ;fatte.push(vista==="esame"?cum:cum);}
@@ -6458,7 +6647,7 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
   const tk=tacche(yMax),top=tk[tk.length-1];
   const W=1000,H=100,X=g=>(g/n*W).toFixed(1),Y=v=>(H-v/top*H).toFixed(2);
   corse[o.id]={inizio:inizio,n:n,oggi:iOggi,fatte:fatte,dovresti:dovresti,
-    proiez:proiez&&(g=>g<=fineProiez?proiez(g):null),esame:nEsame};
+    proiez:proiez&&(g=>g<=fineProiez?proiez(g):null),esame:nEsame,rel:relDentro?nRel:null};
   const via=a=>a.map(p=>X(p[0])+","+Y(p[1])).join(" ");
   const pFatte=fatte.map((v,g)=>[g,v]);
   const pProiez=proiez&&fineProiez>=iOggi?[[iOggi,oraV],[fineProiez,arrivo]]:null;
@@ -6482,6 +6671,7 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
     (linea!=null?'<line class="gmt" x1="0" x2="'+W+'" y1="'+Y(linea)+'" y2="'+Y(linea)+'"/>':"")+
     '<line class="gog" x1="'+X(iOggi)+'" x2="'+X(iOggi)+'" y1="0" y2="'+H+'"/>'+
     (nEsame!=null?'<line class="ges" x1="'+X(nEsame)+'" x2="'+X(nEsame)+'" y1="0" y2="'+H+'"/>':"")+
+    (relDentro?'<line class="grl" x1="'+X(nRel)+'" x2="'+X(nRel)+'" y1="0" y2="'+H+'"/>':"")+
     (pDov?'<polyline class="gdv" points="'+via(pDov)+'"/>':"")+
     (pProiez?'<polyline class="gpr" '+col+' points="'+via(pProiez)+'"/>':"")+
     '<polyline class="gft" '+col+' points="'+via(pFatte)+'"/>'+
@@ -6490,6 +6680,7 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
   const etichette=
     '<span class="gdot" style="--c:'+o.color+';left:'+pc(iOggi)+';bottom:'+pv(oraV)+'"></span>'+
     '<span class="glb" style="left:'+pc(iOggi)+';bottom:calc('+pv(oraV)+' + 8px)">'+num1(oraV)+" h</span>"+
+    (relDentro?'<span class="glb grll" style="left:'+pc(nRel)+'">consegna '+fmt(parse(o.rel))+"</span>":"")+
     (linea!=null?'<span class="glb gmtl" style="left:4px;bottom:calc('+pv(linea)+' + 3px)">'+lineaEt+"</span>":"")+
     (pProiez&&fineProiez>iOggi?'<span class="glb gprl" style="left:'+pc(fineProiez)+';bottom:calc('+pv(arrivo)+' + 6px)">arrivi a '+num1(arrivo)+" h</span>":"");
   const fineEt=vista==="esame"?null:new Date(oggiD.getFullYear(),oggiD.getMonth()+1,0);
@@ -6545,7 +6736,25 @@ function corsa(r,giorni,primoG,ultimoG,inPiano){
       (esito==="ok"?"✓":(esito==="ko"?"!":"–"))+"</span><span>"+testo+
       (manca&&!passato?' <span class="gpn2">In piano ne hai già '+num1(inPiano)+" h"+
         (vuoto?", "+num1(vuoto)+" h non sono ancora da nessuna parte.":": bastano, se le fai.")+"</span>":"")+
-    "</span></div></div>";
+    "</span></div>"+relRiga(r)+"</div>";
+}
+/* La riga della relazione sotto la corsa: quando va consegnata, se sta
+   abbastanza prima dell'esame, e quante ore di progetto e tesina della
+   materia hai fatto e hai in piano entro la consegna. */
+function relRiga(r){
+  const o=r.o;if(!o.rel)return "";
+  const g=daysTo(o.rel),ge=giorniRelEsame(o);
+  if(g<0)return '<div class="grel"><span>Consegnata il '+fmt(parse(o.rel))+".</span></div>";
+  const quando=g===0?"oggi":(g===1?"domani":"fra "+g+" giorni");
+  const poco=ge!=null&&ge<REL_PRIMA;
+  const ore=r.relF||r.relP
+    ?" Progetto e tesina: <b>"+num1(r.relF)+" h</b> fatte, "+num1(r.relP)+" h in piano entro la consegna."
+    :" Nessun blocco di progetto o tesina in piano entro la consegna.";
+  return '<div class="grel'+(poco?" ko":"")+'"><span class="gesito '+(poco?"ko":"nd")+'" aria-hidden="true">'+
+    (poco?"!":icon("CLA",11))+"</span><span>Relazione o tesina da consegnare il <b>"+fmt(parse(o.rel))+"</b>, "+quando+"."+
+    (poco?" <b>"+(ge<0?"È dopo l’esame":"Solo "+ge+(ge===1?" giorno":" giorni")+" prima dell’esame")+
+      "</b>: ne servono almeno "+REL_PRIMA+".":"")+
+    '<span class="gpn2">'+ore+"</span></span></div>";
 }
 
 /* ---------- giorno intero: copia, incolla, svuota ---------- */
@@ -7154,9 +7363,9 @@ function cellaG(F){
    carattere vero, senza ridisegnare. */
 /* l'attivita' in breve, quando il nome della materia ha bisogno di posto */
 const ATTCORTA={VID:"Video",ESE:"Eserc.",LAB:"Lab.",PRO:"Prog.",LET:"Lettura",LEZ:"Lezione",SCH:"Schema",RIP:"Ripasso",
-  LAV:"Lavoro",NAS:"NASPI",PAI:"PAI",ARR:"Arramp.",CLA:"Claude"};
+  LAV:"Lavoro",NAS:"NASPI",PAI:"PAI",ARR:"Arramp.",CLA:"Tesina"};
 const ATTCORTISSIMA={VID:"Video",ESE:"Es.",LAB:"Lab.",PRO:"Prog.",LET:"Lett.",LEZ:"Lez.",SCH:"Sch.",RIP:"Rip.",
-  LAV:"Lav.",NAS:"NASPI",PAI:"PAI",ARR:"Arr.",CLA:"Cl."};
+  LAV:"Lav.",NAS:"NASPI",PAI:"PAI",ARR:"Arr.",CLA:"Tes."};
 const RACCORDI=new Set(["E","ED","DI","DEL","DELLO","DELLA","DEI","DEGLI","DELLE","A","AL","ALLO","ALLA","AI","AGLI","ALLE",
   "DA","DAL","DALLA","IN","NEL","NELLO","NELLA","NEI","NEGLI","NELLE","CON","SU","SUL","SULLA","PER","TRA","FRA",
   "IL","LO","LA","I","GLI","LE","UN","UNA","PRESSO","VERSO","SENZA","AND","OF","THE","FOR","TO","—","-"]);
