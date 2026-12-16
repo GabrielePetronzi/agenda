@@ -2014,7 +2014,9 @@ function icon(k,size){
 const AFASE={LEZ:"Acquisizione",VID:"Acquisizione",LET:"Acquisizione",SCH:"Rielaborazione",
              ESE:"Applicazione",LAB:"Applicazione",PRO:"Applicazione",
              RIP:"Ricordo",LAV:"fuori dal metodo",NAS:"fuori dal metodo",PAI:"fuori dal metodo",
-             ARR:"fuori dal metodo",CLA:"fuori dal metodo"};
+             ARR:"fuori dal metodo",
+             /* 16 dicembre: "tesina deve essere di colore come progetto" */
+             CLA:"Applicazione"};
 function trama(w,h,d,op){
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='"+w+"' height='"+h+
     "' viewBox='0 0 "+w+" "+h+"'><g fill='none' stroke='%2314161B' stroke-opacity='"+
@@ -2177,6 +2179,10 @@ function cfuFatti(){
 }
 const BLKINK="#14161B";
 const ACTS=[
+  /* 16 dicembre: "riorganizza posizione icone". Prima lo studio, nell'ordine
+     del metodo, con la tesina accanto al progetto e il master PAI in coda;
+     nell'ultima riga quello che studio non e': lavoro, NASPI, arrampicata.
+     I tasti seguono l'ordine: da 1 a 9 le nove dello studio, 0 il lavoro. */
   {k:"LEZ",n:"Lezione"},
   {k:"VID",n:"Videolezione"},
   {k:"LET",n:"Lettura"},
@@ -2188,26 +2194,26 @@ const ACTS=[
      avrebbe fatti passare per lezioni, che si spuntano da sole. */
   {k:"LAB",n:"Laboratorio",tolta:1},
   {k:"PRO",n:"Progetto"},
-  {k:"RIP",n:"Ripasso"},
-  {k:"LAV",n:"Lavoro"},
-  /* la NASPI si mette come il lavoro: senza materia, si spunta da sola quando
-     l'ora passa, non conta come studio. E' il tempo che ha un nome suo. */
-  {k:"NAS",n:"NASPI"},
-  /* il master PAI: senza materia e fuori dal metodo di studio, ma non si
-     spunta da solo — dal 26 settembre si fa col timer come lo studio, e se
-     l'ora passa senza averlo fatto finisce nel debito */
-  {k:"PAI",n:"Master PAI"},
-  /* 4 novembre: "come attivita' voglio che metti anche arrampicata". Come il
-     lavoro e la NASPI: senza materia e non conta come studio. Dal 9
-     novembre non si spunta piu' da sola: la spunti tu (SPUNTI_TU). */
-  {k:"ARR",n:"Arrampicata"},
   /* 9 novembre: "aggiungi l'attivita' Claude, selezionabile anche senza
      materia". Come il ripasso: con una materia scelta va a lei, senza va
      sulla voce "Claude", in corallo. Si fa col timer come lo studio, e la
      spunta a mano non conta. 16 dicembre: "al posto dell'attivita' Claude
      metti Tesina". Cambia il nome, non la chiave: i blocchi gia' in griglia,
      il registro dei minuti e i salvataggi restano validi. */
-  {k:"CLA",n:"Tesina"}
+  {k:"CLA",n:"Tesina"},
+  {k:"RIP",n:"Ripasso"},
+  /* il master PAI: senza materia e fuori dal metodo di studio, ma non si
+     spunta da solo — dal 26 settembre si fa col timer come lo studio, e se
+     l'ora passa senza averlo fatto finisce nel debito */
+  {k:"PAI",n:"Master PAI"},
+  {k:"LAV",n:"Lavoro"},
+  /* la NASPI si mette come il lavoro: senza materia, si spunta da sola quando
+     l'ora passa, non conta come studio. E' il tempo che ha un nome suo. */
+  {k:"NAS",n:"NASPI"},
+  /* 4 novembre: "come attivita' voglio che metti anche arrampicata". Come il
+     lavoro e la NASPI: senza materia e non conta come studio. Dal 9
+     novembre non si spunta piu' da sola: la spunti tu (SPUNTI_TU). */
+  {k:"ARR",n:"Arrampicata"}
 ];
 
 const ANNI_ROMANI=["I","II","III","IV","V","VI"];
@@ -3392,9 +3398,10 @@ window.addEventListener("keydown",e=>{
   const k=e.key;
   /* da 1 a 7: l'attività con cui dipingere */
   if(k>="1"&&k<="9"&&SCELTE()[+k-1]){e.preventDefault();pickAct(SCELTE()[+k-1].k);return;}
-  /* il tasto 0 e' del Master PAI: le attivita' sono undici e le cifre dieci,
-     e la NASPI si sceglie col pulsante */
-  if(k==="0"&&ACTS.some(x=>x.k==="PAI")){e.preventDefault();pickAct("PAI");return;}
+  /* il tasto 0 e' la decima: le attivita' sono dodici e le cifre dieci,
+     NASPI e arrampicata si scelgono col pulsante (fino al 16 dicembre lo 0
+     era del Master PAI, che ora e' la nona) */
+  if(k==="0"&&SCELTE()[9]){e.preventDefault();pickAct(SCELTE()[9].k);return;}
   if(k==="e"||k==="E"){e.preventDefault();document.getElementById("eraseBtn").click();return;}
   if(k==="o"||k==="O"){e.preventDefault();document.getElementById("wToday").click();return;}
   /* con il fuoco su una casella le frecce servono a muoversi lì dentro;
@@ -4739,9 +4746,9 @@ function tools(){
     b.innerHTML='<i class="acdot"'+(ATRAMALEG[a.k]==="none"?' data-liscio="1"':
       ' style="-webkit-mask-image:'+ATRAMALEG[a.k]+';mask-image:'+ATRAMALEG[a.k]+'"')+
       '></i>'+icon(a.k,15)+'<span class="tn">'+a.n+"</span>";
-    /* le cifre sono dieci: da 1 a 9 le prime nove, lo 0 il Master PAI, le
+    /* le cifre sono dieci: da 1 a 9 le prime nove, lo 0 la decima, le
        altre si scelgono col pulsante e basta */
-    const tasto=i<9?String(i+1):(a.k==="PAI"?"0":"");
+    const tasto=i<9?String(i+1):(i===9?"0":"");
     b.title=a.n+(tasto?" · tasto "+tasto:"")+" · fase "+AFASE[a.k];
     b.onclick=()=>pickAct(a.k,true);
     box.appendChild(b);

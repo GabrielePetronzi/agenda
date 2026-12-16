@@ -2931,22 +2931,34 @@
     return incollati===2?true:"Ctrl-clic sulla casella vuota ha incollato "+incollati+" blocchi invece di 2";});
 
   /* ---------- NASPI e piano di studi ---------- */
-  t("il Master PAI si mette senza materia, ha il tasto 0 e si fa col timer",function(){
+  t("il Master PAI si mette senza materia, ha il tasto 9 e si fa col timer",function(){
     pulisci();apri();
     state.brush=null;state.act="PAI";
     var chi=brushNow();
     if(chi!==PAIID)return "senza materia il pennello e' "+chi;
     placeRun(G[0],H0,{i:chi,a:"PAI",len:4},0);render();
     var r=runAt(G[0],H0,0),m=map()[PAIID];
-    window.dispatchEvent(new KeyboardEvent("keydown",{key:"0",bubbles:true}));
+    window.dispatchEvent(new KeyboardEvent("keydown",{key:"9",bubbles:true}));
     var tasto=state.act;
+    window.dispatchEvent(new KeyboardEvent("keydown",{key:"0",bubbles:true}));
+    var zero=state.act;
     state.act="LEZ";
     if(!r)return "il blocco non c'e'";
     if(!m||m.kind!=="g")return "il Master PAI non e' una voce di servizio";
     /* il 26 settembre: "PAI non va spuntata da sola" */
     if(daSola("PAI"))return "si spunta ancora da solo quando l'ora passa";
     if(!document.querySelector('.blk[data-date="'+G[0]+'"]'))return "non si disegna";
-    return eq(tasto,"PAI","col tasto 0 l'attivita' e' ");});
+    if(zero!=="LAV")return "col tasto 0 l'attivita' e' "+zero+" (atteso Lavoro)";
+    return eq(tasto,"PAI","col tasto 9 l'attivita' e' ");});
+  /* 16 dicembre: "tesina deve essere di colore come progetto" e "riorganizza
+     posizione icone" */
+  t("Tesina ha il colore di Progetto, le sta accanto, e lo studio viene prima del resto",function(){
+    tools();
+    var b=[].slice.call(document.querySelectorAll("#tools .tool"));
+    var nomi=b.map(function(x){return x.textContent.trim();});
+    var cl=function(n){var x=b[nomi.indexOf(n)];return x?x.className:"";};
+    if(cl("Tesina")!==cl("Progetto"))return "Tesina "+cl("Tesina")+", Progetto "+cl("Progetto");
+    return eq(nomi.join(","),"Lezione,Videolezione,Lettura,Schema,Esercizi,Progetto,Tesina,Ripasso,Master PAI,Lavoro,NASPI,Arrampicata","l'ordine ");});
   t("la NASPI si mette da sola, come ripasso e lavoro",function(){
     pulisci();apri();
     state.brush=null;state.act="NAS";
