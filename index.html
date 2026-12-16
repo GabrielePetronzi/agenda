@@ -2563,7 +2563,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:10,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:11,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3668,8 +3668,34 @@ function migrate(d){
       moved++;
     });
   }
-  state.v=10;
+  /* v11: 17 dicembre, la settimana fino a domenica 20, impostata su
+     richiesta ("prova ad impostare tu il resto della settimana, metti mezza
+     giornata libera tipo il sabato; un ripasso di forense al giorno, il
+     resto schema di forense e tesina di big data; la mattina mi sveglio
+     tardi e faccio max 2 ore e mangio alle 12:30-13:00"). Solo blocchi da
+     fare, mai spuntati; uno che si sovrapporrebbe a qualcosa gia' in
+     griglia, o la cui ora e' gia' passata quando l'app si apre, non si
+     mette. Solo sul piano arrivato alla versione 10, cioe' il tuo di
+     adesso: un salvataggio piu' vecchio rimesso da un backup non si vede
+     comparire una settimana che non c'entra. */
+  if(d.v===10)moved+=settimanaForense();
+  state.v=11;
   if(moved)save();
+}
+function settimanaForense(){
+  const FOR="c:1014073",PRE0="LM18.1.1.";
+  const pieno=[[21,FOR,"SCH",4],[28,FOR,"RIP",1],[29,FOR,"SCH",4],[34,BIGDATA,"CLA",4]];
+  const mezzo=[[28,FOR,"RIP",1],[29,FOR,"SCH",4],[34,BIGDATA,"CLA",2]];
+  const giorni={"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};
+  const n=new Date(),oggi=iso(n),ora=n.getHours()*PERQ+(n.getMinutes()>=30?1:0);
+  let messi=0;
+  Object.keys(giorni).forEach(dt=>giorni[dt].forEach(([sl,i,a,len])=>{
+    if(dt<oggi||(dt===oggi&&sl<ora))return;
+    for(let k=0;k<len;k++)if((state.cells[PRE0+dt+"."+(sl+k)]||[]).some(Boolean))return;
+    for(let k=0;k<len;k++)state.cells[PRE0+dt+"."+(sl+k)]=[{i:i,a:a}];
+    messi++;
+  }));
+  return messi;
 }
 const BIGDATA="c:1009070";
 /* Le mezz'ore di una materia con un'attivita' passano a un'altra. Torna

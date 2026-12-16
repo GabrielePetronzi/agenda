@@ -4073,6 +4073,43 @@
     if(conta!==7||!promemoria)return "scadenze in tutto "+conta+" invece di 7, promemoria "+promemoria;
     return resta==="2027-02-06"?true:"la data cambiata a mano e' tornata "+resta;});
 
+  /* 17 dicembre: la settimana di Forense impostata una volta sola */
+  t("la settimana di Forense entra una volta, solo da fare, senza coprire niente e senza il passato",function(){
+    pulisci();apri();
+    var Vero=Date,fisso=new Vero(2026,11,17,13,0,0);
+    function F(){if(arguments.length===0)return new Vero(fisso.getTime());
+      return new (Function.prototype.bind.apply(Vero,[null].concat([].slice.call(arguments))))();}
+    F.now=function(){return fisso.getTime();};F.parse=Vero.parse;F.UTC=Vero.UTC;F.prototype=Vero.prototype;
+    var P="LM18.1.1.",esito;
+    try{
+      window.Date=F;
+      state.cells={};state.cells[P+"2026-12-18.30"]=[{i:it[0].id,a:"LET"}];
+      var d=JSON.parse(payload());d.v=10;
+      adopt(d);
+      var c=state.cells,v=function(dt,sl){return (c[P+dt+"."+sl]||[])[0];};
+      var fatti=Object.keys(c).filter(function(k){return (c[k]||[]).some(function(x){return x&&x.done;});}).length;
+      var mattina17=v("2026-12-17",21),rip17=v("2026-12-17",28),sch17=v("2026-12-17",29),tes17=v("2026-12-17",37);
+      var sch18=v("2026-12-18",29),mio18=v("2026-12-18",30),rip18=v("2026-12-18",28);
+      var sab=v("2026-12-19",21),sabT=v("2026-12-19",35),sabT2=v("2026-12-19",36),dom=v("2026-12-20",21);
+      var quanti=Object.keys(c).length;
+      /* gia' messa: non si rimette */
+      d=JSON.parse(payload());adopt(d);
+      var ancora=Object.keys(state.cells).length;
+      esito=fatti?"sono nati "+fatti+" blocchi spuntati":
+        mattina17?"le 10:30 di giovedi', gia' passate, ci sono":
+        !(rip17&&rip17.a==="RIP"&&rip17.i==="c:1014073")?"manca il ripasso di Forense delle 14":
+        !(sch17&&sch17.a==="SCH")?"manca lo schema delle 14:30":
+        !(tes17&&tes17.a==="CLA"&&tes17.i===BIGDATA)?"manca la tesina di Big data fino alle 19":
+        (sch18||!mio18||mio18.a!=="LET")?"venerdi' lo schema ha coperto il blocco che c'era":
+        !rip18?"venerdi' manca il ripasso":
+        sab?"sabato mattina non e' libero":
+        !(sabT&&!sabT2)?"sabato la tesina non finisce alle 18":
+        !(dom&&dom.a==="SCH")?"domenica manca lo schema delle 10:30":
+        ancora!==quanti?"riaprendo si e' rimessa: "+quanti+" → "+ancora:true;
+    }finally{window.Date=Vero;}
+    pulisci();apri();
+    return esito;});
+
   /* 16 dicembre: "lo storico per ogni materia di quant'e' in numero di ore e
      percentuale delle varie attivita'" */
   t("lo storico di una materia dice ore e percentuale di ogni attivita', solo fatte davvero",function(){
