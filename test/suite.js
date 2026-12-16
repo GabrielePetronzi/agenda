@@ -4073,39 +4073,44 @@
     if(conta!==7||!promemoria)return "scadenze in tutto "+conta+" invece di 7, promemoria "+promemoria;
     return resta==="2027-02-06"?true:"la data cambiata a mano e' tornata "+resta;});
 
-  /* 17 dicembre: la settimana di Forense impostata una volta sola */
-  t("la settimana di Forense entra una volta, solo da fare, senza coprire niente e senza il passato",function(){
-    pulisci();apri();
+  /* 17 dicembre: la settimana impostata, poi invertita (v12) */
+  t("la settimana invertita sostituisce quella di prima senza toccare il fatto e senza spunte",function(){
     var Vero=Date,fisso=new Vero(2026,11,17,13,0,0);
     function F(){if(arguments.length===0)return new Vero(fisso.getTime());
       return new (Function.prototype.bind.apply(Vero,[null].concat([].slice.call(arguments))))();}
     F.now=function(){return fisso.getTime();};F.parse=Vero.parse;F.UTC=Vero.UTC;F.prototype=Vero.prototype;
-    var P="LM18.1.1.",esito;
+    var P="LM18.1.1.",esito,FOR="c:1014073";
+    var v=function(dt,sl){return (state.cells[P+dt+"."+sl]||[])[0];};
+    var spunte=function(){return Object.keys(state.cells).filter(function(k){
+      return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;};
     try{
       window.Date=F;
+      /* A: piano alla versione 10, mai visto la settimana di prima */
+      pulisci();apri();
       state.cells={};state.cells[P+"2026-12-18.30"]=[{i:it[0].id,a:"LET"}];
-      var d=JSON.parse(payload());d.v=10;
-      adopt(d);
-      var c=state.cells,v=function(dt,sl){return (c[P+dt+"."+sl]||[])[0];};
-      var fatti=Object.keys(c).filter(function(k){return (c[k]||[]).some(function(x){return x&&x.done;});}).length;
-      var mattina17=v("2026-12-17",21),rip17=v("2026-12-17",28),sch17=v("2026-12-17",29),tes17=v("2026-12-17",37);
-      var sch18=v("2026-12-18",29),mio18=v("2026-12-18",30),rip18=v("2026-12-18",28);
-      var sab=v("2026-12-19",21),sabT=v("2026-12-19",35),sabT2=v("2026-12-19",36),dom=v("2026-12-20",21);
-      var quanti=Object.keys(c).length;
-      /* gia' messa: non si rimette */
-      d=JSON.parse(payload());adopt(d);
-      var ancora=Object.keys(state.cells).length;
-      esito=fatti?"sono nati "+fatti+" blocchi spuntati":
-        mattina17?"le 10:30 di giovedi', gia' passate, ci sono":
-        !(rip17&&rip17.a==="RIP"&&rip17.i==="c:1014073")?"manca il ripasso di Forense delle 14":
-        !(sch17&&sch17.a==="SCH")?"manca lo schema delle 14:30":
-        !(tes17&&tes17.a==="CLA"&&tes17.i===BIGDATA)?"manca la tesina di Big data fino alle 19":
-        (sch18||!mio18||mio18.a!=="LET")?"venerdi' lo schema ha coperto il blocco che c'era":
-        !rip18?"venerdi' manca il ripasso":
-        sab?"sabato mattina non e' libero":
-        !(sabT&&!sabT2)?"sabato la tesina non finisce alle 18":
-        !(dom&&dom.a==="SCH")?"domenica manca lo schema delle 10:30":
-        ancora!==quanti?"riaprendo si e' rimessa: "+quanti+" → "+ancora:true;
+      var d=JSON.parse(payload());d.v=10;adopt(d);
+      var a1=!v("2026-12-17",21)&&!v("2026-12-17",22),          /* gia' passati alle 13 */
+          a2=v("2026-12-17",28)&&v("2026-12-17",28).a==="CLA"&&v("2026-12-17",32)&&!v("2026-12-17",33),
+          a3=v("2026-12-17",34)&&v("2026-12-17",34).a==="SCH"&&v("2026-12-17",34).i===FOR,
+          a4=!v("2026-12-18",28)&&v("2026-12-18",30).a==="LET", /* la tesina non copre il blocco che c'era */
+          a5=v("2026-12-19",21).a==="RIP"&&v("2026-12-19",28).a==="SCH"&&!v("2026-12-19",30)&&!v("2026-12-19",34),
+          a6=v("2026-12-20",21).a==="RIP"&&v("2026-12-20",21).i===FOR,a0=spunte();
+      /* B: piano che ha gia' la settimana di prima; un blocco l'hai gia' fatto */
+      pulisci();apri();state.cells={};
+      Object.keys(SETT_V11).forEach(function(dt){SETT_V11[dt].forEach(function(b){
+        for(var k=0;k<b[3];k++)state.cells[P+dt+"."+(b[0]+k)]=[{i:b[1],a:b[2]}];});});
+      for(var k=29;k<33;k++)state.cells[P+"2026-12-18."+k]=[{i:FOR,a:"SCH",done:1}];
+      d=JSON.parse(payload());d.v=11;adopt(d);
+      var b1=v("2026-12-18",29)&&v("2026-12-18",29).done&&v("2026-12-18",32).done,   /* il fatto resta */
+          b2=v("2026-12-20",29)&&v("2026-12-20",29).a==="CLA"&&!v("2026-12-19",32),   /* il vecchio schema se ne va */
+          b3=v("2026-12-20",34)&&v("2026-12-20",34).a==="SCH"&&v("2026-12-20",28).a==="CLA",
+          b4=v("2026-12-18",28)===undefined||v("2026-12-18",28)===null,              /* il vecchio ripasso delle 14 via */
+          b5=spunte()===4,b6=state.v===12;
+      esito=a0?"nel caso A sono nate "+a0+" spunte":
+        !a1?"A: ci sono blocchi gia' passati":!a2?"A: manca la tesina 14-16:30":!a3?"A: manca lo schema 17-19":
+        !a4?"A: la tesina ha coperto il blocco di venerdi'":!a5?"A: il sabato e' sbagliato":!a6?"A: domenica manca il ripasso del mattino":
+        !b1?"B: il blocco fatto e' stato toccato":!b2?"B: lo schema di prima e' rimasto":!b3?"B: domenica non c'e' la settimana nuova":
+        !b4?"B: il ripasso delle 14 di prima e' rimasto":!b5?"B: spunte "+spunte()+" invece di 4":!b6?"versione "+state.v:true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});

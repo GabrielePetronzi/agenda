@@ -1920,9 +1920,10 @@ const ICON={
   NAS:'<path d="M12 4.6a4.4 4.4 0 1 0 0 6.8"/><path d="M3.2 6.9h6.4M3.2 9.1h6.4"/>',
   /* una montagna con la sua cima */
   ARR:'<path d="M1.6 13.2 6.3 4.4l3 5.4 1.7-2.6 3.4 6z"/><path d="M5.1 6.6l1.2 1 1.1-.9"/>',
-  /* un foglio con l'angolo piegato e le righe: la tesina (era Claude fino
-     al 16 dicembre) */
-  CLA:'<path d="M3.8 1.8h5.6l2.8 2.8v9.6H3.8z"/><path d="M9.4 1.8v2.8h2.8M5.8 7.6h4.4M5.8 10h4.4M5.8 12.2h2.6"/>',
+  /* la tesina: un elaborato di piu' pagine, il foglio davanti con le righe
+     e quello dietro che spunta. 17 dicembre: "cambia l'icona della tesina
+     con una piu' appropriata" (era un foglio solo, una pagina qualunque) */
+  CLA:'<path d="M5.6 1.8h6.6a.9.9 0 0 1 .9.9v9.3"/><rect x="2.9" y="4" width="7.8" height="10.2" rx=".9"/><path d="M5.2 7.1h3.2M5.2 9.3h3.2M5.2 11.5h1.9"/>',
   PAI:'<path d="M1.8 6.2 8 3.2l6.2 3-6.2 3z"/><path d="M4.4 7.6v3.2c0 .9 1.6 1.8 3.6 1.8s3.6-.9 3.6-1.8V7.6M13.2 6.6v3.4"/>',
   LAV:'<rect x="1.9" y="5.1" width="12.2" height="7.7" rx="1.3"/>'+
       '<path d="M5.9 5.1V3.8a1.1 1.1 0 0 1 1.1-1.1h2a1.1 1.1 0 0 1 1.1 1.1v1.3"/>'+
@@ -2563,7 +2564,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:11,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:12,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3678,24 +3679,59 @@ function migrate(d){
      mette. Solo sul piano arrivato alla versione 10, cioe' il tuo di
      adesso: un salvataggio piu' vecchio rimesso da un backup non si vede
      comparire una settimana che non c'entra. */
-  if(d.v===10)moved+=settimanaForense();
-  state.v=11;
+  /* v12: poco dopo, "inverti la quantita' di forense con big data, il
+     ripasso mettilo al mattino". La settimana di v11 se ne va — solo i
+     blocchi rimasti come li avevo messi: non spuntati, senza nota, non
+     agganciati al timer — e al suo posto entra questa, con le stesse regole.
+     Gio, ven, dom: ripasso di Forense 10:30, tesina di Big data 11-12:30 e
+     14-16:30, schema di Forense 17-19. Sabato: ripasso 10:30, tesina
+     11-12:30, schema 14-15, poi libero. */
+  if(d.v===10)moved+=mettiSettimana(SETT_V12);
+  if(d.v===11){moved+=togliSettimana(SETT_V11);moved+=mettiSettimana(SETT_V12);}
+  state.v=12;
   if(moved)save();
 }
-function settimanaForense(){
-  const FOR="c:1014073",PRE0="LM18.1.1.";
-  const pieno=[[21,FOR,"SCH",4],[28,FOR,"RIP",1],[29,FOR,"SCH",4],[34,BIGDATA,"CLA",4]];
-  const mezzo=[[28,FOR,"RIP",1],[29,FOR,"SCH",4],[34,BIGDATA,"CLA",2]];
-  const giorni={"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};
+const FORENSE="c:1014073",PRE_LM18="LM18.1.1.";
+/* [mezz'ora d'inizio, materia, attivita', lunghezza] per giorno */
+const SETT_V11=(()=>{
+  const pieno=[[21,FORENSE,"SCH",4],[28,FORENSE,"RIP",1],[29,FORENSE,"SCH",4],[34,"c:1009070","CLA",4]];
+  const mezzo=[[28,FORENSE,"RIP",1],[29,FORENSE,"SCH",4],[34,"c:1009070","CLA",2]];
+  return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};})();
+const SETT_V12=(()=>{
+  const pieno=[[21,FORENSE,"RIP",1],[22,"c:1009070","CLA",3],[28,"c:1009070","CLA",5],[34,FORENSE,"SCH",4]];
+  const mezzo=[[21,FORENSE,"RIP",1],[22,"c:1009070","CLA",3],[28,FORENSE,"SCH",2]];
+  return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};})();
+/* mette i blocchi da fare dove c'e' posto e l'ora non e' passata */
+function mettiSettimana(giorni){
   const n=new Date(),oggi=iso(n),ora=n.getHours()*PERQ+(n.getMinutes()>=30?1:0);
   let messi=0;
   Object.keys(giorni).forEach(dt=>giorni[dt].forEach(([sl,i,a,len])=>{
     if(dt<oggi||(dt===oggi&&sl<ora))return;
-    for(let k=0;k<len;k++)if((state.cells[PRE0+dt+"."+(sl+k)]||[]).some(Boolean))return;
-    for(let k=0;k<len;k++)state.cells[PRE0+dt+"."+(sl+k)]=[{i:i,a:a}];
+    for(let k=0;k<len;k++)if((state.cells[PRE_LM18+dt+"."+(sl+k)]||[]).some(Boolean))return;
+    for(let k=0;k<len;k++)state.cells[PRE_LM18+dt+"."+(sl+k)]=[{i:i,a:a}];
     messi++;
   }));
   return messi;
+}
+/* toglie i blocchi messi da mettiSettimana, ma solo se sono rimasti
+   intatti: una mezz'ora spuntata, con una nota o col timer sopra resta,
+   e con lei tutto il suo blocco */
+function togliSettimana(giorni){
+  const ag=(state.pomRun&&state.pomRun.linked)||[];
+  let tolti=0;
+  Object.keys(giorni).forEach(dt=>giorni[dt].forEach(([sl,i,a,len])=>{
+    for(let k=0;k<len;k++){
+      const v=(state.cells[PRE_LM18+dt+"."+(sl+k)]||[])[0];
+      if(!v||v.i!==i||v.a!==a||v.done||v.m||v.n||v.nd)return;
+    }
+    if(ag.some(b=>b.date===dt&&b.lane===0&&b.start>=sl&&b.start<sl+len))return;
+    for(let k=0;k<len;k++){
+      const key=PRE_LM18+dt+"."+(sl+k),arr=(state.cells[key]||[]).slice();arr[0]=null;
+      if(arr.some(Boolean))state.cells[key]=arr;else delete state.cells[key];
+    }
+    tolti++;
+  }));
+  return tolti;
 }
 const BIGDATA="c:1009070";
 /* Le mezz'ore di una materia con un'attivita' passano a un'altra. Torna
