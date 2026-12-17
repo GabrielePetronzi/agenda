@@ -2568,7 +2568,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:13,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:14,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3696,12 +3696,16 @@ function migrate(d){
      18:30-19, poi cena. Sabato: tesina 10:30-12:30, schema 14-15, ripasso
      15-15:30, poi libero. Stesse regole: via solo i blocchi rimasti intatti
      della settimana di prima. */
-  const prima={10:null,11:SETT_V11,12:SETT_V12}[d.v];
-  if(d.v===10||d.v===11||d.v===12){
+  /* v14: "metti 1h di tesina di big data la sera per ora anche per
+     sicurezza prima del ripasso". Gio, ven, dom: dopo lo schema un'ora di
+     tesina, 18:30-19:30, e il ripasso slitta a 19:30-20, prima di cena.
+     Il sabato resta mezza giornata, come v13. */
+  const prima={10:null,11:SETT_V11,12:SETT_V12,13:SETT_V13}[d.v];
+  if(d.v>=10&&d.v<=13){
     if(prima)moved+=togliSettimana(prima);
-    moved+=mettiSettimana(SETT_V13);
+    moved+=mettiSettimana(SETT_V14);
   }
-  state.v=13;
+  state.v=14;
   if(moved)save();
 }
 const FORENSE="c:1014073",PRE_LM18="LM18.1.1.";
@@ -3718,6 +3722,10 @@ const SETT_V13=(()=>{
   const pieno=[[21,"c:1009070","CLA",4],[28,"c:1009070","CLA",4],[33,FORENSE,"SCH",4],[37,FORENSE,"RIP",1]];
   const mezzo=[[21,"c:1009070","CLA",4],[28,FORENSE,"SCH",2],[30,FORENSE,"RIP",1]];
   return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};})();
+const SETT_V14=(()=>{
+  const pieno=[[21,"c:1009070","CLA",4],[28,"c:1009070","CLA",4],[33,FORENSE,"SCH",4],
+    [37,"c:1009070","CLA",2],[39,FORENSE,"RIP",1]];
+  return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":SETT_V13["2026-12-19"],"2026-12-20":pieno};})();
 /* mette i blocchi da fare dove c'e' posto e l'ora non e' passata */
 function mettiSettimana(giorni){
   const n=new Date(),oggi=iso(n),ora=n.getHours()*PERQ+(n.getMinutes()>=30?1:0);
