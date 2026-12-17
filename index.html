@@ -2568,7 +2568,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:12,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:13,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3690,9 +3690,18 @@ function migrate(d){
      Gio, ven, dom: ripasso di Forense 10:30, tesina di Big data 11-12:30 e
      14-16:30, schema di Forense 17-19. Sabato: ripasso 10:30, tesina
      11-12:30, schema 14-15, poi libero. */
-  if(d.v===10)moved+=mettiSettimana(SETT_V12);
-  if(d.v===11){moved+=togliSettimana(SETT_V11);moved+=mettiSettimana(SETT_V12);}
-  state.v=12;
+  /* v13: "il ripasso mettilo prima di cena, lo studio di big data al
+     pomeriggio deve essere di 2h come quello alla mattina di 2h". Gio, ven,
+     dom: tesina 10:30-12:30 e 14-16, schema di Forense 16:30-18:30, ripasso
+     18:30-19, poi cena. Sabato: tesina 10:30-12:30, schema 14-15, ripasso
+     15-15:30, poi libero. Stesse regole: via solo i blocchi rimasti intatti
+     della settimana di prima. */
+  const prima={10:null,11:SETT_V11,12:SETT_V12}[d.v];
+  if(d.v===10||d.v===11||d.v===12){
+    if(prima)moved+=togliSettimana(prima);
+    moved+=mettiSettimana(SETT_V13);
+  }
+  state.v=13;
   if(moved)save();
 }
 const FORENSE="c:1014073",PRE_LM18="LM18.1.1.";
@@ -3704,6 +3713,10 @@ const SETT_V11=(()=>{
 const SETT_V12=(()=>{
   const pieno=[[21,FORENSE,"RIP",1],[22,"c:1009070","CLA",3],[28,"c:1009070","CLA",5],[34,FORENSE,"SCH",4]];
   const mezzo=[[21,FORENSE,"RIP",1],[22,"c:1009070","CLA",3],[28,FORENSE,"SCH",2]];
+  return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};})();
+const SETT_V13=(()=>{
+  const pieno=[[21,"c:1009070","CLA",4],[28,"c:1009070","CLA",4],[33,FORENSE,"SCH",4],[37,FORENSE,"RIP",1]];
+  const mezzo=[[21,"c:1009070","CLA",4],[28,FORENSE,"SCH",2],[30,FORENSE,"RIP",1]];
   return {"2026-12-17":pieno,"2026-12-18":pieno,"2026-12-19":mezzo,"2026-12-20":pieno};})();
 /* mette i blocchi da fare dove c'e' posto e l'ora non e' passata */
 function mettiSettimana(giorni){

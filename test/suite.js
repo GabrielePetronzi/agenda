@@ -4073,44 +4073,42 @@
     if(conta!==7||!promemoria)return "scadenze in tutto "+conta+" invece di 7, promemoria "+promemoria;
     return resta==="2027-02-06"?true:"la data cambiata a mano e' tornata "+resta;});
 
-  /* 17 dicembre: la settimana impostata, poi invertita (v12) */
-  t("la settimana invertita sostituisce quella di prima senza toccare il fatto e senza spunte",function(){
+  /* 17 dicembre: la settimana impostata, invertita (v12), poi rifatta (v13):
+     tesina 2 h la mattina e 2 h il pomeriggio, schema, ripasso prima di cena */
+  t("la settimana nuova sostituisce quella di prima senza toccare il fatto e senza spunte",function(){
     var Vero=Date,fisso=new Vero(2026,11,17,13,0,0);
     function F(){if(arguments.length===0)return new Vero(fisso.getTime());
       return new (Function.prototype.bind.apply(Vero,[null].concat([].slice.call(arguments))))();}
     F.now=function(){return fisso.getTime();};F.parse=Vero.parse;F.UTC=Vero.UTC;F.prototype=Vero.prototype;
     var P="LM18.1.1.",esito,FOR="c:1014073";
     var v=function(dt,sl){return (state.cells[P+dt+"."+sl]||[])[0];};
+    var a_=function(dt,sl){var x=v(dt,sl);return x?x.a:"";};
     var spunte=function(){return Object.keys(state.cells).filter(function(k){
       return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;};
+    var giorno=function(dt){var s="";for(var sl=21;sl<=38;sl++)s+=({CLA:"T",SCH:"S",RIP:"R",LET:"L"}[a_(dt,sl)]||".");return s;};
     try{
       window.Date=F;
-      /* A: piano alla versione 10, mai visto la settimana di prima */
+      /* A: piano alla versione 10 */
       pulisci();apri();
       state.cells={};state.cells[P+"2026-12-18.30"]=[{i:it[0].id,a:"LET"}];
       var d=JSON.parse(payload());d.v=10;adopt(d);
-      var a1=!v("2026-12-17",21)&&!v("2026-12-17",22),          /* gia' passati alle 13 */
-          a2=v("2026-12-17",28)&&v("2026-12-17",28).a==="CLA"&&v("2026-12-17",32)&&!v("2026-12-17",33),
-          a3=v("2026-12-17",34)&&v("2026-12-17",34).a==="SCH"&&v("2026-12-17",34).i===FOR,
-          a4=!v("2026-12-18",28)&&v("2026-12-18",30).a==="LET", /* la tesina non copre il blocco che c'era */
-          a5=v("2026-12-19",21).a==="RIP"&&v("2026-12-19",28).a==="SCH"&&!v("2026-12-19",30)&&!v("2026-12-19",34),
-          a6=v("2026-12-20",21).a==="RIP"&&v("2026-12-20",21).i===FOR,a0=spunte();
-      /* B: piano che ha gia' la settimana di prima; un blocco l'hai gia' fatto */
+      var A={g17:giorno("2026-12-17"),g18:giorno("2026-12-18"),g19:giorno("2026-12-19"),g20:giorno("2026-12-20")},a0=spunte();
+      /* B: piano alla versione 12, uno schema di venerdi' gia' fatto */
       pulisci();apri();state.cells={};
-      Object.keys(SETT_V11).forEach(function(dt){SETT_V11[dt].forEach(function(b){
+      Object.keys(SETT_V12).forEach(function(dt){SETT_V12[dt].forEach(function(b){
         for(var k=0;k<b[3];k++)state.cells[P+dt+"."+(b[0]+k)]=[{i:b[1],a:b[2]}];});});
-      for(var k=29;k<33;k++)state.cells[P+"2026-12-18."+k]=[{i:FOR,a:"SCH",done:1}];
-      d=JSON.parse(payload());d.v=11;adopt(d);
-      var b1=v("2026-12-18",29)&&v("2026-12-18",29).done&&v("2026-12-18",32).done,   /* il fatto resta */
-          b2=v("2026-12-20",29)&&v("2026-12-20",29).a==="CLA"&&!v("2026-12-19",32),   /* il vecchio schema se ne va */
-          b3=v("2026-12-20",34)&&v("2026-12-20",34).a==="SCH"&&v("2026-12-20",28).a==="CLA",
-          b4=v("2026-12-18",28)===undefined||v("2026-12-18",28)===null,              /* il vecchio ripasso delle 14 via */
-          b5=spunte()===4,b6=state.v===12;
-      esito=a0?"nel caso A sono nate "+a0+" spunte":
-        !a1?"A: ci sono blocchi gia' passati":!a2?"A: manca la tesina 14-16:30":!a3?"A: manca lo schema 17-19":
-        !a4?"A: la tesina ha coperto il blocco di venerdi'":!a5?"A: il sabato e' sbagliato":!a6?"A: domenica manca il ripasso del mattino":
-        !b1?"B: il blocco fatto e' stato toccato":!b2?"B: lo schema di prima e' rimasto":!b3?"B: domenica non c'e' la settimana nuova":
-        !b4?"B: il ripasso delle 14 di prima e' rimasto":!b5?"B: spunte "+spunte()+" invece di 4":!b6?"versione "+state.v:true;
+      for(var k=34;k<38;k++)state.cells[P+"2026-12-18."+k]=[{i:FOR,a:"SCH",done:1}];
+      d=JSON.parse(payload());d.v=12;adopt(d);
+      var B={g18:giorno("2026-12-18"),g20:giorno("2026-12-20")},b5=spunte(),b6=state.v;
+      /* 10:30 ... 19:00, una lettera per mezz'ora: T tesina, S schema, R ripasso */
+      esito=a0?"A: sono nate "+a0+" spunte":
+        A.g17!=="...."+"..."+"TTTT"+"."+"SSSS"+"R"+"."?"A giovedi' alle 13: "+A.g17:
+        A.g18!=="TTTT"+"..."+"..L."+"."+"SSSS"+"R"+"."?"A venerdi': "+A.g18:
+        A.g19!=="TTTT"+"..."+"SSR."+"."+"...."+"."+"."?"A sabato: "+A.g19:
+        A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"R"+"."?"A domenica: "+A.g20:
+        B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
+        B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"R"+"."?"B domenica: "+B.g20:
+        b5!==4?"B: spunte "+b5+" invece di 4":b6!==13?"versione "+b6:true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
