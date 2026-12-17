@@ -4075,7 +4075,7 @@
 
   /* 17 dicembre: la settimana impostata, invertita (v12), rifatta (v13):
      tesina 2 h la mattina e 2 h il pomeriggio, schema, ripasso prima di cena;
-     poi (v14) un'ora di tesina la sera, prima del ripasso */
+     poi (v14) un'ora di tesina la sera, e (v15) alle 21-22 col ripasso dopo */
   t("la settimana nuova sostituisce quella di prima senza toccare il fatto e senza spunte",function(){
     var Vero=Date,fisso=new Vero(2026,11,17,13,0,0);
     function F(){if(arguments.length===0)return new Vero(fisso.getTime());
@@ -4086,7 +4086,7 @@
     var a_=function(dt,sl){var x=v(dt,sl);return x?x.a:"";};
     var spunte=function(){return Object.keys(state.cells).filter(function(k){
       return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;};
-    var giorno=function(dt){var s="";for(var sl=21;sl<=40;sl++)s+=({CLA:"T",SCH:"S",RIP:"R",LET:"L"}[a_(dt,sl)]||".");return s;};
+    var giorno=function(dt){var s="";for(var sl=21;sl<=45;sl++)s+=({CLA:"T",SCH:"S",RIP:"R",LET:"L"}[a_(dt,sl)]||".");return s;};
     try{
       window.Date=F;
       /* A: piano alla versione 10 */
@@ -4103,13 +4103,13 @@
       var B={g18:giorno("2026-12-18"),g20:giorno("2026-12-20")},b5=spunte(),b6=state.v;
       /* 10:30 ... 19:00, una lettera per mezz'ora: T tesina, S schema, R ripasso */
       esito=a0?"A: sono nate "+a0+" spunte":
-        A.g17!=="...."+"..."+"TTTT"+"."+"SSSS"+"TT"+"R"+"."?"A giovedi' alle 13: "+A.g17:
-        A.g18!=="TTTT"+"..."+"..L."+"."+"SSSS"+"TT"+"R"+"."?"A venerdi': "+A.g18:
-        A.g19!=="TTTT"+"..."+"SSR."+"."+"...."+".."+"."+"."?"A sabato: "+A.g19:
-        A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"TT"+"R"+"."?"A domenica: "+A.g20:
-        B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"."+"R"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
-        B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"TT"+"R"+"."?"B domenica: "+B.g20:
-        b5!==4?"B: spunte "+b5+" invece di 4":b6!==14?"versione "+b6:true;
+        A.g17!=="...."+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"A giovedi' alle 13: "+A.g17:
+        A.g18!=="TTTT"+"..."+"..L."+"."+"SSSS"+"....."+"TT"+"R"+"."?"A venerdi': "+A.g18:
+        A.g19!=="TTTT"+"..."+"SSR."+"."+"...."+"....."+".."+"."+"."?"A sabato: "+A.g19:
+        A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"A domenica: "+A.g20:
+        B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"...."+"TT"+"R"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
+        B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"B domenica: "+B.g20:
+        b5!==4?"B: spunte "+b5+" invece di 4":b6!==15?"versione "+b6:true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
