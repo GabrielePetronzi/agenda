@@ -4052,55 +4052,27 @@
     if(m1.date)return "segnando la tesina e' nata una data d'esame: "+m1.date;
     return /\+ data d.esame/.test(dopo)&&/tesina \d/.test(dopo)?true:"con la sola tesina: "+dopo;});
 
-  /* 20 dicembre: "rendi piu' chiaro ed esplicativo e piu' UX/UI friendly il
-     fatto di mettere la scadenza nella settimana" */
-  t("la scadenza si segna dalla settimana: esame, tesina, promemoria, e si toglie",function(){
+  /* 20 dicembre: "togli la roba della scadenza, mi basta avere il colore
+     del giorno in rosso evidenziato e che sia chiaro per quale materia sia" */
+  t("il giorno di una scadenza ha la testata rossa con la materia, e niente riga in piu'",function(){
     pulisci();apri();
     var o=it.filter(function(x){return x.kind==="c";})[0],dt=G[1];
+    setDataEsame(o.id,dt,"");setRelazione(o.id,G[2]);render();
+    var th=document.querySelector('th[data-date="'+dt+'"]'),th2=document.querySelector('th[data-date="'+G[2]+'"]');
+    var th0=document.querySelector('th[data-date="'+G[0]+'"]');
+    var t1=th&&th.querySelector(".exw")?th.querySelector(".exw").textContent:"",t2=th2&&th2.querySelector(".exw")?th2.querySelector(".exw").textContent:"";
+    var rosso=th&&getComputedStyle(th).backgroundColor,vuoto=th0&&getComputedStyle(th0).backgroundColor;
+    var col=document.querySelector('td.c[data-date="'+dt+'"]'),col0=document.querySelector('td.c[data-date="'+G[0]+'"]');
+    var riga=document.querySelector("tr.exline"),fin=document.getElementById("scModal");
     setDataEsame(o.id,"","");setRelazione(o.id,"");render();
-    var riga=document.querySelector("tr.exline"),lab=riga&&riga.querySelector("td.lab").textContent;
-    var piu=function(d){return document.querySelector('tr.exline td:nth-child('+(G.indexOf(d)+2)+') .scadd');};
-    var p=piu(dt);if(!riga||!p)return "senza scadenze la riga o il + non ci sono";
-    if(lab!=="Scadenze")return "la riga si chiama "+lab;
-    p.click();
-    var aperta=document.getElementById("scModal").classList.contains("open");
-    var premuto=document.querySelector('.sctipo button[aria-pressed="true"]');
-    document.getElementById("scMat").value=o.id;scAggiorna();
-    var fx=document.getElementById("scEffetto").textContent;
-    document.getElementById("scOk").click();
-    var dopoEsame=map()[o.id].date;
-    /* l'etichetta dice che e' un esame; toccandola diventa una tesina */
-    var tag=document.querySelector("tr.exline .tag.esa"),testoTag=tag&&tag.textContent;
-    if(tag)tag.click();
-    document.querySelector('.sctipo button[data-t="tesina"]').click();
-    var fx2=document.getElementById("scEffetto").textContent;
-    document.getElementById("scOk").click();
-    var m2=map()[o.id];
-    /* un promemoria */
-    piu(G[2]).click();
-    document.querySelector('.sctipo button[data-t="nota"]').click();
-    var bloccato=document.getElementById("scOk").disabled;
-    document.getElementById("scTesto").value="iscrizione appello";scAggiorna();
-    document.getElementById("scOk").click();
-    var nota=(state.exams||[]).filter(function(x){return !x.mid&&x.t==="iscrizione appello"&&x.d===G[2];}).length;
-    /* e si toglie */
-    var tn=document.querySelector("tr.exline .tag.nota");if(tn)tn.click();
-    document.getElementById("scVia").click();
-    var resta=(state.exams||[]).filter(function(x){return !x.mid;}).length;
-    var tt=document.querySelector("tr.exline .tag.tes");if(tt)tt.click();
-    document.getElementById("scVia").click();
-    var m3=map()[o.id];
-    if(!aperta)return "il + non apre la finestra";
-    if(!premuto||premuto.dataset.t!=="esame")return "di base non e' scelto Esame";
-    if(!/Nuova data d.esame/.test(fx))return "la finestra non spiega l'effetto: "+fx;
-    if(dopoEsame!==dt)return "l'esame non e' finito nella materia: "+dopoEsame;
-    if(!testoTag||!/^Esame/.test(testoTag.replace(/^\s+/,"")))return "l'etichetta dice: "+testoTag;
-    if(!/si toglie/.test(fx2))return "cambiando tipo non dice che quella di prima si toglie: "+fx2;
-    if(m2.date||m2.rel!==dt)return "da esame a tesina: esame "+m2.date+", tesina "+m2.rel;
-    if(!bloccato)return "il promemoria vuoto si puo' segnare";
-    if(nota!==1)return "il promemoria non c'e'";
-    if(resta)return "Togli non ha tolto il promemoria";
-    return m3.rel?"Togli non ha tolto la tesina":true;});
+    var dopo=document.querySelector('th[data-date="'+dt+'"]');
+    if(!th||!th.classList.contains("exam"))return "il giorno dell'esame non e' segnato";
+    if(t1.indexOf("Esame "+(o.short||o.name))<0)return "la testata dice: "+t1;
+    if(t2.indexOf("Tesina "+(o.short||o.name))<0)return "la testata della tesina dice: "+t2;
+    if(rosso===vuoto)return "la testata non cambia colore";
+    if(!col||!col.classList.contains("exday")||col0.classList.contains("exday"))return "la colonna del giorno non e' tinta (o lo e' quella sbagliata)";
+    if(riga||fin)return "c'e' ancora la riga o la finestra delle scadenze";
+    return dopo.classList.contains("exam")?"tolta la scadenza la testata resta rossa":true;});
 
   /* 16 dicembre: le date nuove, con la tesina sette giorni prima */
   t("le date nuove degli esami arrivano una volta sola, con le consegne",function(){

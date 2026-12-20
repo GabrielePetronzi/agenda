@@ -737,7 +737,16 @@ th.today s{color:var(--action);font-weight:700}
 th.we u,th.we s{opacity:.72}
 th[data-date]{cursor:pointer;border-radius:6px}
 th[data-date]:hover s{color:var(--tx)}
-th.exam u::after{content:" ●";color:var(--warn)}
+/* il giorno di una scadenza: testata rossa, piena, con la materia sotto;
+   la colonna appena tinta, perche' si veda anche scorrendo la giornata */
+th.exam{background:color-mix(in srgb,var(--warn) 20%,var(--bg))!important;
+  box-shadow:inset 0 -2px 0 var(--warn)}
+th.exam u,th.exam s{color:var(--warn)!important;opacity:1!important}
+th.exam s{font-weight:700}
+th .exw{display:block;font-style:normal;margin-top:2px;padding:0 3px}
+th .exw span{display:block;font-family:"DM Mono",monospace;font-size:9.5px;font-weight:600;
+  line-height:1.35;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.c.exday{background-image:linear-gradient(color-mix(in srgb,var(--warn) 7%,transparent),color-mix(in srgb,var(--warn) 7%,transparent))}
 
 /* 23 novembre: "non riesco a colpo d'occhio a capire lo slot in quale
    fascia oraria sta". Prima c'era solo l'ora intera ("9"), piccola e
@@ -1008,25 +1017,6 @@ body.picking .blk:hover{outline:2px solid var(--action);outline-offset:-2px}
 .blk:active{cursor:grabbing}
 
 /* scadenze */
-tr.exline td{border:1px solid var(--line-soft);background:var(--sunken);padding:0;
-  vertical-align:top;cursor:pointer}
-tr.exline td:hover{background:color-mix(in srgb,var(--warn) 6%,var(--sunken))}
-/* il + di ogni giorno: tenue, pieno passandoci sopra; e' l'invito a segnare */
-tr.exline .scadd{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;
-  min-height:20px;background:none;border:0;color:var(--tx3);opacity:.45;cursor:pointer;
-  font-family:"DM Mono",monospace;font-size:9.5px;padding:2px 4px}
-tr.exline td:hover .scadd,tr.exline .scadd:focus-visible{opacity:1;color:var(--tx)}
-tr.exline .tag{cursor:pointer;border-radius:4px}
-tr.exline .tag:hover{background:color-mix(in srgb,var(--warn) 14%,transparent)}
-tr.exline .tag.tes{color:var(--tx)}
-tr.exline .tag.nota{color:var(--tx2)}
-tr.exline .tag em{font-style:normal;opacity:.75}
-tr.exline td.lab{border:0;background:none;font-family:"DM Mono",monospace;font-size:8.5px;
-  letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);text-align:right;
-  padding-right:6px}
-tr.exline .tag{display:block;font-family:"DM Mono",monospace;font-size:9.5px;line-height:1.3;
-  color:var(--warn);padding:6px 6px;word-break:break-word}
-tr.exline .tag .ico{vertical-align:-1px;margin-right:3px}
 .exmark{position:absolute;left:0;right:0;top:-1px;z-index:6;pointer-events:none}
 .exmark i{display:block;height:2px;background:var(--warn)}
 .exmark b{display:block;font-family:"DM Mono",monospace;font-size:8.5px;font-weight:500;
@@ -1474,20 +1464,6 @@ html[data-theme="light"] .pombar .pbtn button.pgo{color:#fff}
 .sbtn:hover{border-color:var(--tx3)}
 .sbtn.primo{background:var(--action);border-color:var(--action);color:#fff;font-weight:500}
 .sbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-/* la finestra della scadenza */
-.sctipo{width:100%}
-.sctipo button{flex:1;padding:8px 0;font-size:12.5px}
-.scrow{display:flex;gap:10px}
-.scf{flex:1;min-width:0;display:block}
-.scf .sgt{display:block}
-.snote.scfx{font-size:11px;color:var(--tx2)}
-.snote.scfx b{color:var(--warn);font-weight:500}
-.mfoot button.scok{background:var(--action);border-color:var(--action);color:#fff}
-.mfoot button.scok:disabled{opacity:.45;cursor:default}
-#scVia{color:var(--warn)}
-/* hidden deve vincere sugli stili dei pulsanti e dei campi: senza, "Togli"
-   compariva anche su una scadenza nuova e l'ora anche per la tesina */
-#scModal [hidden]{display:none!important}
 .sore{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .sore input{width:54px;text-align:center;border:1px solid var(--line);background:var(--surface);color:var(--tx);
   border-radius:8px;padding:7px 4px;font-family:"DM Mono",monospace;font-size:13px}
@@ -1772,38 +1748,10 @@ html[data-theme="light"] .pombar .pbtn button.pgo{color:#fff}
   <div class="sheet">
     <div class="mhead"><b id="dyTitle"></b><button id="dyClose">✕</button></div>
     <div class="mfoot" style="flex-wrap:wrap">
-      <button id="dySca">Segna una scadenza</button>
       <button id="dyCopy">Copia giorno</button>
       <button id="dyPaste">Incolla</button>
       <button id="dyWipe">Svuota</button>
     </div>
-  </div>
-</div>
-
-<!-- 20 dicembre: "rendi piu' chiaro ed esplicativo e piu' UX/UI friendly il
-     fatto di mettere la scadenza nella settimana". Si apre dal + della riga
-     Scadenze in cima alla settimana, da un'etichetta gia' messa (per
-     cambiarla o toglierla) e dalla finestra del giorno. -->
-<div class="modal" id="scModal">
-  <div class="sheet">
-    <div class="mhead"><b id="scTitle">Scadenza</b><button id="scClose" aria-label="Chiudi">✕</button></div>
-    <div class="sgt">Che cos'è</div>
-    <div class="seg sctipo" role="group" aria-label="Tipo di scadenza">
-      <button type="button" data-t="esame">Esame</button>
-      <button type="button" data-t="tesina">Tesina</button>
-      <button type="button" data-t="nota">Promemoria</button>
-    </div>
-    <p class="snote" id="scSpiega"></p>
-    <div id="scMatW"><div class="sgt">Materia</div><select id="scMat" class="sinput" aria-label="Materia"></select></div>
-    <div id="scTestoW"><div class="sgt">Cosa</div>
-      <input id="scTesto" class="sinput" maxlength="60" placeholder="es. iscrizione all'appello" aria-label="Testo del promemoria"></div>
-    <div class="scrow">
-      <label class="scf"><span class="sgt">Giorno</span><input id="scGiorno" type="date" class="sinput" aria-label="Giorno"></label>
-      <label class="scf" id="scOraW"><span class="sgt">Ora · facoltativa</span><input id="scOra" type="time" class="sinput" aria-label="Ora"></label>
-    </div>
-    <p class="snote scfx" id="scEffetto"></p>
-    <div class="mfoot"><button type="button" id="scVia" hidden>Togli</button><span></span>
-      <button type="button" id="scOk" class="scok">Segna</button></div>
   </div>
 </div>
 
@@ -4997,99 +4945,13 @@ function scadenzeAttive(){
   return (state.exams||[]).filter(x=>!x.mid||m[x.mid]);
 }
 function examsOn(dateIso){return scadenzeAttive().filter(x=>x.d===dateIso);}
-/* esame di una materia, tesina di una materia, o promemoria libero */
-function tipoScadenza(x){return x.mid?(x.rel?"tes":"esa"):"nota";}
+/* "Esame Big data", "Tesina Sic. forense", o il testo del promemoria */
 function etichettaScadenza(x){
   const o=x.mid&&map()[x.mid];
   if(!o)return x.t;
-  return (x.rel?"Tesina · ":"Esame · ")+(o.short||o.name);
+  return (x.rel?"Tesina ":"Esame ")+(o.short||o.name);
 }
-/* La finestra della scadenza. dt: il giorno toccato; x: la scadenza gia'
-   messa che si vuole cambiare, o null per una nuova. */
-let scDi=null;
-const SC_SPIEGA={
-  esame:"La data dell'esame della materia. Compare nell'elenco delle materie, qui in cima alla settimana e nel grafico «Ce la fai per l'esame?», che conta i giorni che mancano.",
-  tesina:"La consegna della tesina della materia, separata dall'esame. Compare accanto all'esame e nel grafico, con le ore di tesina in piano entro quel giorno.",
-  nota:"Un appunto libero, non legato a una materia: per esempio l'iscrizione a un appello. Compare qui e sotto l'elenco delle materie."
-};
-function apriScadenza(dt,x){
-  const tp=x?{esa:"esame",tes:"tesina",nota:"nota"}[tipoScadenza(x)]:"esame";
-  scDi={x:x,tipo:tp};
-  const sel=document.getElementById("scMat");sel.innerHTML="";
-  /* prima le materie di questo semestre, poi le altre del piano */
-  const qui=courses().concat(voci()),ids=new Set(qui.map(o=>o.id));
-  const altre=allCourses().filter(o=>!ids.has(o.id));
-  const gruppo=(nome,lista)=>{if(!lista.length)return;
-    const g=document.createElement("optgroup");g.label=nome;
-    lista.forEach(o=>{const op=document.createElement("option");op.value=o.id;op.textContent=o.name;g.appendChild(op);});
-    sel.appendChild(g);};
-  gruppo("Di questo semestre",qui);gruppo("Altre materie del piano",altre);
-  sel.value=(x&&x.mid)||(state.brush&&ids.has(state.brush)?state.brush:(qui[0]&&qui[0].id)||"");
-  document.getElementById("scGiorno").value=dt;
-  document.getElementById("scOra").value=(x&&x.hm)||"";
-  document.getElementById("scTesto").value=x&&!x.mid?x.t:"";
-  document.getElementById("scVia").hidden=!x;
-  document.getElementById("scOk").textContent=x?"Salva":"Segna";
-  scAggiorna();
-  document.getElementById("scModal").classList.add("open");
-  setTimeout(()=>{const f=scDi.tipo==="nota"?document.getElementById("scTesto"):sel;f.focus();},0);
-}
-/* tutto quello che dipende dal tipo: campi, spiegazione, effetto */
-function scAggiorna(){
-  if(!scDi)return;
-  const tp=scDi.tipo,x=scDi.x;
-  document.querySelectorAll(".sctipo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tp));
-  document.getElementById("scSpiega").textContent=SC_SPIEGA[tp];
-  document.getElementById("scMatW").hidden=tp==="nota";
-  document.getElementById("scTestoW").hidden=tp!=="nota";
-  document.getElementById("scOraW").hidden=tp==="tesina";
-  const dt=document.getElementById("scGiorno").value;
-  const o=map()[document.getElementById("scMat").value];
-  const giorno=dt?fmt(parse(dt)):"";
-  let fx="";
-  if(!dt)fx="Scegli il giorno.";
-  else if(tp==="esame"&&o){
-    fx=!o.date?"Nuova data d'esame per "+o.name+": "+giorno+"."
-      :(o.date===dt?o.name+" ha già l'esame in questo giorno.":o.name+" ha già l'esame il <b>"+fmt(parse(o.date))+"</b>: lo sposti al "+giorno+".");
-  }else if(tp==="tesina"&&o){
-    fx=!o.rel?"Nuova consegna della tesina di "+o.name+": "+giorno+"."
-      :(o.rel===dt?o.name+" ha già la tesina in questo giorno.":"La tesina di "+o.name+" era il <b>"+fmt(parse(o.rel))+"</b>: la sposti al "+giorno+".");
-  }else if(tp==="nota"){
-    fx=document.getElementById("scTesto").value.trim()?"Promemoria il "+giorno+".":"Scrivi che cosa ricordare.";
-  }
-  if(x&&tipoScadenza(x)!=={esame:"esa",tesina:"tes",nota:"nota"}[tp])fx+=" Quella di prima si toglie.";
-  document.getElementById("scEffetto").innerHTML=fx;
-  document.getElementById("scOk").disabled=!dt||(tp==="nota"&&!document.getElementById("scTesto").value.trim())||(tp!=="nota"&&!o);
-}
-function chiudiScadenza(){document.getElementById("scModal").classList.remove("open");scDi=null;}
-/* toglie una scadenza gia' messa, da dove sta davvero */
-function togliScadenza(x){
-  if(!x)return;
-  if(!x.mid)state.exams=(state.exams||[]).filter(y=>y!==x);
-  else if(x.rel)setRelazione(x.mid,"");
-  else setDataEsame(x.mid,"","");
-}
-function segnaScadenza(){
-  if(!scDi)return;
-  const tp=scDi.tipo,x=scDi.x;
-  const dt=document.getElementById("scGiorno").value,hm=document.getElementById("scOra").value||"";
-  const mid=document.getElementById("scMat").value,testo=document.getElementById("scTesto").value.trim();
-  if(!dt)return;
-  /* la scadenza di prima se ne va se cambia tipo o materia; se no la
-     nuova la sostituisce da se' */
-  const kind={esame:"esa",tesina:"tes",nota:"nota"}[tp];
-  if(x&&(tipoScadenza(x)!==kind||(x.mid&&x.mid!==mid)))togliScadenza(x);
-  let msg;
-  if(tp==="esame"){setDataEsame(mid,dt,hm);msg="Esame segnato il "+fmt(parse(dt));}
-  else if(tp==="tesina"){setRelazione(mid,dt);msg="Tesina segnata il "+fmt(parse(dt));}
-  else{
-    if(!testo)return;
-    if(x&&!x.mid){x.d=dt;x.t=testo;if(hm)x.hm=hm;else delete x.hm;}
-    else{const r={d:dt,t:testo};if(hm)r.hm=hm;state.exams=state.exams||[];state.exams.push(r);}
-    msg="Promemoria segnato il "+fmt(parse(dt));
-  }
-  chiudiScadenza();save(msg);commit();render();
-}
+
 /* slot in cui cade una scadenza con ora */
 function examSlot(x){
   if(!x.hm)return null;
@@ -7207,13 +7069,20 @@ function buildPanel(p,m){
   for(let d=state.from;d<=state.to;d++){
     const ex=examsOn(iso(dates[d]));
     const cls=(d>4?"we ":"")+(iso(dates[d])===TODAY?"today ":"")+(ex.length?"exam":"");
+    /* 20 dicembre: "mi basta avere il colore del giorno in rosso
+       evidenziato e che sia chiaro per quale materia sia". Il giorno di una
+       scadenza ha la testata rossa e sotto, una per riga, di che cosa si
+       tratta: "Esame Big data", "Tesina Sic. forense". */
+    if(ex.length)GIORNI_EX.add(iso(dates[d]));else GIORNI_EX.delete(iso(dates[d]));
+    const exw=ex.length?'<i class="exw">'+ex.map(x=>"<span>"+esc((x.hm?x.hm+" ":"")+etichettaScadenza(x))+"</span>").join("")+"</i>":"";
     let nh=0;HOURS.forEach(sl=>{nh+=at(ck(iso(dates[d]),sl)).filter(Boolean).length;});
-    const ttl=ex.length?ex.map(x=>x.t).join(", ")
+    const ttl=ex.length?ex.map(x=>{const o=x.mid&&map()[x.mid];
+        return o?(x.rel?"Tesina di ":"Esame di ")+o.name+(x.hm?" alle "+x.hm:""):x.t;}).join(", ")
       :(nh?hrs(nh)+" pianificate · tocca per copiare o svuotare il giorno"
           :"tocca per incollare o svuotare il giorno");
     head+='<th class="'+cls+'" data-date="'+iso(dates[d])+'" tabindex="0" '+
       'title="'+ttl+'">'+
-      "<u>"+DSH[d]+"</u><s>"+dates[d].getDate()+"</s>"+
+      "<u>"+DSH[d]+"</u><s>"+dates[d].getDate()+"</s>"+exw+
       "</th>";
   }
   const th=document.createElement("thead");th.innerHTML="<tr>"+head+"</tr>";t.appendChild(th);
@@ -7223,39 +7092,6 @@ function buildPanel(p,m){
   });
 
   const tb=document.createElement("tbody");
-
-  /* scadenze del giorno, in cima alla griglia */
-  /* La riga delle scadenze c'e' sempre, non solo quando ce n'e' una: e'
-     il posto dove si segnano, e un posto che compare solo dopo non lo trova
-     nessuno. Ogni giorno ha il suo +; le etichette dicono di che cosa si
-     tratta (esame, tesina, promemoria) e toccandole si cambiano. Quelle con
-     l'ora restano anche segnate in griglia, alla loro ora. */
-  {
-    const er=document.createElement("tr");er.className="exline";
-    const lb=document.createElement("td");lb.className="lab";lb.textContent="Scadenze";er.appendChild(lb);
-    for(let d=state.from;d<=state.to;d++){
-      const td=document.createElement("td"),dt=iso(dates[d]);
-      examsOn(dt).forEach(x=>{
-        const tp=tipoScadenza(x);
-        const q=document.createElement("span");q.className="tag "+tp;q.setAttribute("role","button");q.tabIndex=0;
-        q.innerHTML=icon(tp==="tes"?"CLA":"FLG",9)+"<em>"+(x.hm?x.hm+" ":"")+"</em>";
-        q.append(etichettaScadenza(x));
-        q.title=etichettaScadenza(x)+(x.hm?" · "+x.hm:"")+" — tocca per cambiarla o toglierla";
-        const apri=e=>{e.stopPropagation();apriScadenza(dt,x);};
-        q.onclick=apri;q.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();apri(e);}};
-        td.appendChild(q);
-      });
-      const piu=document.createElement("button");piu.type="button";piu.className="scadd";
-      piu.innerHTML="+"+(examsOn(dt).length?"":" scadenza");
-      piu.title="Segna una scadenza il "+fmt(dates[d]);
-      piu.setAttribute("aria-label",piu.title);
-      piu.onclick=e=>{e.stopPropagation();apriScadenza(dt,null);};
-      td.appendChild(piu);
-      td.onclick=()=>apriScadenza(dt,null);
-      er.appendChild(td);
-    }
-    tb.appendChild(er);
-  }
 
   HOURS.forEach(s=>{
     const row=document.createElement("tr");
@@ -7761,9 +7597,14 @@ function cella(a,cw,ch,Fs){
 }
 
 /* ---------- disegno di un giorno ---------- */
+/* i giorni con una scadenza fra quelli disegnati: li segna la testata del
+   giorno, qui servono a tingere la colonna senza rifare il conto per ogni
+   mezz'ora */
+const GIORNI_EX=new Set();
 function cell(td,m){
   td.className="c"+(+td.dataset.d>4?" we":"")+(td.dataset.mark==="true"?" mark":"")+
-    (td.dataset.half==="true"?" half":"")+(td.dataset.date===TODAY?" tdy":"");
+    (td.dataset.half==="true"?" half":"")+(td.dataset.date===TODAY?" tdy":"")+
+    (GIORNI_EX.has(td.dataset.date)?" exday":"");
   td.innerHTML="";td.style.background="";
   /* torna l'etichetta vuota: drawDay ci aggiunge il contenuto del blocco */
   td.setAttribute("aria-label",td.dataset.lab||"");
@@ -9690,19 +9531,7 @@ document.getElementById("gdModal").onclick=e=>{
   if(e.target.id==="gdModal")e.currentTarget.classList.remove("open");};
 
 document.getElementById("dyClose").onclick=closeDay;
-document.getElementById("dySca").onclick=()=>{const d=dayAt;closeDay();apriScadenza(d,null);};
-document.querySelectorAll(".sctipo button").forEach(b=>b.onclick=()=>{if(scDi){scDi.tipo=b.dataset.t;scAggiorna();}});
-["scMat","scGiorno","scTesto","scOra"].forEach(id=>document.getElementById(id).addEventListener("input",scAggiorna));
-document.getElementById("scMat").addEventListener("change",scAggiorna);
-document.getElementById("scOk").onclick=segnaScadenza;
-document.getElementById("scTesto").addEventListener("keydown",e=>{if(e.key==="Enter"&&!document.getElementById("scOk").disabled)segnaScadenza();});
-document.getElementById("scVia").onclick=()=>{
-  if(!scDi||!scDi.x)return;
-  const x=scDi.x;togliScadenza(x);chiudiScadenza();
-  save(etichettaScadenza(x)+" tolta");commit();render();
-};
-document.getElementById("scClose").onclick=chiudiScadenza;
-document.getElementById("scModal").onclick=e=>{if(e.target.id==="scModal")chiudiScadenza();};
+
 document.getElementById("dyModal").onclick=e=>{if(e.target.id==="dyModal")closeDay();};
 document.getElementById("dyCopy").onclick=()=>{
   const data=dayData(dayAt);
