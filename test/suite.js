@@ -3401,7 +3401,10 @@
      spuntava niente. */
   t("trascinato a timer acceso, il blocco si porta dietro il timer e non regala spunte",function(){
     pulisci();apri();clearSel();
-    var altro=G.indexOf(oggi)<G.length-1?G[G.indexOf(oggi)+1]:G[G.indexOf(oggi)-1];
+    /* un altro giorno della stessa settimana: la domenica il giorno dopo sta
+       nel pannello della settimana dopo, e il trascinamento fra pannelli
+       non e' quello che si prova qui */
+    var altro=iso(addDays(parse(oggi),parse(oggi).getDay()===0?-1:1));
     placeRun(oggi,MATT,{i:it[0].id,a:"LET",len:2},0);render();
     pomStart("LET",[{date:oggi,start:MATT,lane:0}]);
     var bl=document.querySelector('.blk[data-date="'+oggi+'"][data-start="'+MATT+'"]');
@@ -4049,6 +4052,56 @@
     if(m1.date)return "segnando la tesina e' nata una data d'esame: "+m1.date;
     return /\+ data d.esame/.test(dopo)&&/tesina \d/.test(dopo)?true:"con la sola tesina: "+dopo;});
 
+  /* 20 dicembre: "rendi piu' chiaro ed esplicativo e piu' UX/UI friendly il
+     fatto di mettere la scadenza nella settimana" */
+  t("la scadenza si segna dalla settimana: esame, tesina, promemoria, e si toglie",function(){
+    pulisci();apri();
+    var o=it.filter(function(x){return x.kind==="c";})[0],dt=G[1];
+    setDataEsame(o.id,"","");setRelazione(o.id,"");render();
+    var riga=document.querySelector("tr.exline"),lab=riga&&riga.querySelector("td.lab").textContent;
+    var piu=function(d){return document.querySelector('tr.exline td:nth-child('+(G.indexOf(d)+2)+') .scadd');};
+    var p=piu(dt);if(!riga||!p)return "senza scadenze la riga o il + non ci sono";
+    if(lab!=="Scadenze")return "la riga si chiama "+lab;
+    p.click();
+    var aperta=document.getElementById("scModal").classList.contains("open");
+    var premuto=document.querySelector('.sctipo button[aria-pressed="true"]');
+    document.getElementById("scMat").value=o.id;scAggiorna();
+    var fx=document.getElementById("scEffetto").textContent;
+    document.getElementById("scOk").click();
+    var dopoEsame=map()[o.id].date;
+    /* l'etichetta dice che e' un esame; toccandola diventa una tesina */
+    var tag=document.querySelector("tr.exline .tag.esa"),testoTag=tag&&tag.textContent;
+    if(tag)tag.click();
+    document.querySelector('.sctipo button[data-t="tesina"]').click();
+    var fx2=document.getElementById("scEffetto").textContent;
+    document.getElementById("scOk").click();
+    var m2=map()[o.id];
+    /* un promemoria */
+    piu(G[2]).click();
+    document.querySelector('.sctipo button[data-t="nota"]').click();
+    var bloccato=document.getElementById("scOk").disabled;
+    document.getElementById("scTesto").value="iscrizione appello";scAggiorna();
+    document.getElementById("scOk").click();
+    var nota=(state.exams||[]).filter(function(x){return !x.mid&&x.t==="iscrizione appello"&&x.d===G[2];}).length;
+    /* e si toglie */
+    var tn=document.querySelector("tr.exline .tag.nota");if(tn)tn.click();
+    document.getElementById("scVia").click();
+    var resta=(state.exams||[]).filter(function(x){return !x.mid;}).length;
+    var tt=document.querySelector("tr.exline .tag.tes");if(tt)tt.click();
+    document.getElementById("scVia").click();
+    var m3=map()[o.id];
+    if(!aperta)return "il + non apre la finestra";
+    if(!premuto||premuto.dataset.t!=="esame")return "di base non e' scelto Esame";
+    if(!/Nuova data d.esame/.test(fx))return "la finestra non spiega l'effetto: "+fx;
+    if(dopoEsame!==dt)return "l'esame non e' finito nella materia: "+dopoEsame;
+    if(!testoTag||!/^Esame/.test(testoTag.replace(/^\s+/,"")))return "l'etichetta dice: "+testoTag;
+    if(!/si toglie/.test(fx2))return "cambiando tipo non dice che quella di prima si toglie: "+fx2;
+    if(m2.date||m2.rel!==dt)return "da esame a tesina: esame "+m2.date+", tesina "+m2.rel;
+    if(!bloccato)return "il promemoria vuoto si puo' segnare";
+    if(nota!==1)return "il promemoria non c'e'";
+    if(resta)return "Togli non ha tolto il promemoria";
+    return m3.rel?"Togli non ha tolto la tesina":true;});
+
   /* 16 dicembre: le date nuove, con la tesina sette giorni prima */
   t("le date nuove degli esami arrivano una volta sola, con le consegne",function(){
     pulisci();apri();
@@ -4109,7 +4162,41 @@
         A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"A domenica: "+A.g20:
         B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"...."+"TT"+"R"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
         B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"B domenica: "+B.g20:
-        b5!==4?"B: spunte "+b5+" invece di 4":b6!==15?"versione "+b6:true;
+        b5!==4?"B: spunte "+b5+" invece di 4":b6!==16?"versione "+b6:true;
+    }finally{window.Date=Vero;}
+    pulisci();apri();
+    return esito;});
+
+  /* 20 dicembre: la settimana dal 21 al 27, con le lezioni del lunedi' */
+  t("la settimana dal 21 al 27 entra una volta, con le lezioni del lunedi', Natale libero e senza spunte",function(){
+    var Vero=Date,fisso=new Vero(2026,11,20,23,30,0);
+    function F(){if(arguments.length===0)return new Vero(fisso.getTime());
+      return new (Function.prototype.bind.apply(Vero,[null].concat([].slice.call(arguments))))();}
+    F.now=function(){return fisso.getTime();};F.parse=Vero.parse;F.UTC=Vero.UTC;F.prototype=Vero.prototype;
+    var P="LM18.1.1.",esito;
+    var a_=function(dt,sl){var x=(state.cells[P+dt+"."+sl]||[])[0];return x?x:null;};
+    var giorno=function(dt){var s="";for(var sl=17;sl<=45;sl++){var x=a_(dt,sl);
+      s+=x?({LEZ:"L",PRO:"P",CLA:"T",SCH:"S",RIP:"R"}[x.a]||"?"):".";}return s;};
+    try{
+      window.Date=F;pulisci();apri();state.cells={};
+      state.exams=[{mid:"c:1009070",d:"2027-01-01",t:"Consegna · Big data e data mining",rel:1}];
+      var d=JSON.parse(payload());d.v=15;adopt(d);
+      var g={};["21","22","24","25","26","27"].forEach(function(x){g[x]=giorno("2026-12-"+x);});
+      var lunPD=a_("2026-12-21",17),lunF=a_("2026-12-21",27),spunte=Object.keys(state.cells).filter(function(k){
+        return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;
+      var nome=(state.exams[0]||{}).t,v=state.v;
+      var n0=Object.keys(state.cells).length;adopt(JSON.parse(payload()));var n1=Object.keys(state.cells).length;
+      /* 8:30 ... 22:30, una lettera per mezz'ora */
+      esito=spunte?"sono nate "+spunte+" spunte":
+        g["21"]!=="LLLL"+"LLLL"+".."+"LLLL"+"."+"PPPP"+"........"+"R"+"."?"lunedi': "+g["21"]:
+        !(lunPD&&lunPD.i==="c:1009066"&&lunF&&lunF.i==="c:1014073")?"le lezioni del lunedi' sono delle materie sbagliate":
+        g["22"]!=="...."+"TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"martedi': "+g["22"]:
+        g["24"]!=="...."+"TTTT"+"..."+"TTTT"+"."+"SSSS"+"R"+"........"?"la vigilia: "+g["24"]:
+        g["25"].replace(/\./g,"")!==""?"a Natale c'e' qualcosa: "+g["25"]:
+        g["26"]!=="...."+"TTTT"+"..."+"SSR."+".............."?"sabato: "+g["26"]:
+        g["27"]!==g["22"]?"domenica: "+g["27"]:
+        nome!=="Tesina · Big data e data mining"?"la tesina si chiama ancora "+nome:
+        v!==16?"versione "+v:n0!==n1?"riaprendo si e' rimessa":true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
