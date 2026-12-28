@@ -2572,7 +2572,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:16,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:17,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3724,7 +3724,14 @@ function migrate(d){
   /* e le tesine scritte dalla v10 si chiamavano "Consegna · ..." */
   if(d.v<16)(state.exams||[]).forEach(x=>{
     if(x&&x.rel&&/^Consegna · /.test(x.t||"")){x.t=x.t.replace(/^Consegna · /,"Tesina · ");moved++;}});
-  state.v=16;
+  /* v17: 28 dicembre, la settimana fino al 3 gennaio ("prova ad impostare
+     la prossima settimana, non ho lezioni"). Sulle ore che fa davvero: la
+     mattina un'ora, il pomeriggio 14:30-17:30, la sera 21-23. Tesina di Big
+     data fino a mercoledi' e consegna giovedi' mattina; da giovedi' il
+     pomeriggio va all'esame di Big data dell'8; ogni sera la tesina di
+     Forense, che si consegna l'8. Libere la sera del 31 e la mattina del 1. */
+  if(d.v>=10&&d.v<=16)moved+=mettiSettimana(SETT_W3);
+  state.v=17;
   if(moved)save();
 }
 const FORENSE="c:1014073",PRE_LM18="LM18.1.1.";
@@ -3758,6 +3765,14 @@ const SETT_W2=(()=>{
     "2026-12-24":[[21,BD,"CLA",4],[28,BD,"CLA",4],[33,FORENSE,"SCH",4],[37,FORENSE,"RIP",1]],
     "2026-12-26":SETT_V13["2026-12-19"],
     "2026-12-27":pieno};})();
+const SETT_W3=(()=>{
+  const BD="c:1009070";
+  const tesina=[[21,BD,"RIP",2],[29,BD,"CLA",6],[42,FORENSE,"CLA",4]];
+  const studio=[[21,BD,"RIP",2],[29,BD,"RIP",6],[42,FORENSE,"CLA",4]];
+  return {"2026-12-28":tesina,"2026-12-29":tesina,"2026-12-30":tesina,
+    "2026-12-31":[[21,BD,"CLA",3],[29,BD,"RIP",6]],
+    "2027-01-01":[[30,BD,"RIP",4]],
+    "2027-01-02":studio,"2027-01-03":studio};})();
 /* mette i blocchi da fare dove c'e' posto e l'ora non e' passata */
 function mettiSettimana(giorni){
   const n=new Date(),oggi=iso(n),ora=n.getHours()*PERQ+(n.getMinutes()>=30?1:0);

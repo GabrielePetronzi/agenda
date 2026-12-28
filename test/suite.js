@@ -4134,7 +4134,7 @@
         A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"A domenica: "+A.g20:
         B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"...."+"TT"+"R"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
         B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"B domenica: "+B.g20:
-        b5!==4?"B: spunte "+b5+" invece di 4":b6!==16?"versione "+b6:true;
+        b5!==4?"B: spunte "+b5+" invece di 4":b6!==17?"versione "+b6:true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
@@ -4168,7 +4168,33 @@
         g["26"]!=="...."+"TTTT"+"..."+"SSR."+".............."?"sabato: "+g["26"]:
         g["27"]!==g["22"]?"domenica: "+g["27"]:
         nome!=="Tesina · Big data e data mining"?"la tesina si chiama ancora "+nome:
-        v!==16?"versione "+v:n0!==n1?"riaprendo si e' rimessa":true;
+        v!==17?"versione "+v:n0!==n1?"riaprendo si e' rimessa":true;
+    }finally{window.Date=Vero;}
+    pulisci();apri();
+    return esito;});
+
+  /* 28 dicembre: la settimana fino al 3 gennaio */
+  t("la settimana dal 28 al 3 entra una volta, con Capodanno libero e senza spunte",function(){
+    var Vero=Date,fisso=new Vero(2026,11,28,2,30,0);
+    function F(){if(arguments.length===0)return new Vero(fisso.getTime());
+      return new (Function.prototype.bind.apply(Vero,[null].concat([].slice.call(arguments))))();}
+    F.now=function(){return fisso.getTime();};F.parse=Vero.parse;F.UTC=Vero.UTC;F.prototype=Vero.prototype;
+    var P="LM18.1.1.",esito;
+    var giorno=function(dt){var s="";for(var sl=21;sl<=47;sl++){var x=(state.cells[P+dt+"."+sl]||[])[0];
+      s+=x?({CLA:(x.i==="c:1014073"?"F":"T"),RIP:"R"}[x.a]||"?"):".";}return s;};
+    try{
+      window.Date=F;pulisci();apri();state.cells={};
+      var d=JSON.parse(payload());d.v=16;adopt(d);
+      var g={};["2026-12-28","2026-12-31","2027-01-01","2027-01-02"].forEach(function(x){g[x]=giorno(x);});
+      var spunte=Object.keys(state.cells).filter(function(k){return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;
+      var n0=Object.keys(state.cells).length;adopt(JSON.parse(payload()));var n1=Object.keys(state.cells).length;
+      /* 10:30 ... 23:30, una lettera per mezz'ora: T tesina Big data, F tesina Forense, R ripasso Big data */
+      esito=spunte?"sono nate "+spunte+" spunte":
+        g["2026-12-28"]!=="RR"+"......"+"TTTTTT"+"......."+"FFFF"+".."?"lunedi': "+g["2026-12-28"]:
+        g["2026-12-31"]!=="TTT"+"....."+"RRRRRR"+"............."?"il 31: "+g["2026-12-31"]:
+        g["2027-01-01"]!=="........."+"RRRR"+".............."?"il 1: "+g["2027-01-01"]:
+        g["2027-01-02"]!=="RR"+"......"+"RRRRRR"+"......."+"FFFF"+".."?"il 2: "+g["2027-01-02"]:
+        state.v!==17?"versione "+state.v:n0!==n1?"riaprendo si e' rimessa":true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
