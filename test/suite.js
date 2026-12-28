@@ -4134,7 +4134,7 @@
         A.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"A domenica: "+A.g20:
         B.g18!=="TTTT"+"..."+"TTTT"+".."+"SSSS"+"...."+"TT"+"R"+"."?"B venerdi' (lo schema fatto resta, il nuovo non lo copre): "+B.g18:
         B.g20!=="TTTT"+"..."+"TTTT"+"."+"SSSS"+"....."+"TT"+"R"+"."?"B domenica: "+B.g20:
-        b5!==4?"B: spunte "+b5+" invece di 4":b6!==19?"versione "+b6:true;
+        b5!==4?"B: spunte "+b5+" invece di 4":b6!==20?"versione "+b6:true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
@@ -4168,7 +4168,7 @@
         g["26"]!=="...."+"TTTT"+"..."+"SSR."+".............."?"sabato: "+g["26"]:
         g["27"]!==g["22"]?"domenica: "+g["27"]:
         nome!=="Tesina · Big data e data mining"?"la tesina si chiama ancora "+nome:
-        v!==19?"versione "+v:n0!==n1?"riaprendo si e' rimessa":true;
+        v!==20?"versione "+v:n0!==n1?"riaprendo si e' rimessa":true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
@@ -4183,12 +4183,15 @@
     var P="LM18.1.1.",esito;
     var giorno=function(dt){var s="";for(var sl=21;sl<=47;sl++){var x=(state.cells[P+dt+"."+sl]||[])[0];
       s+=x?({CLA:(x.i==="c:1014073"?"F":"T"),SCH:"S",RIP:"R"}[x.a]||"?"):".";}return s;};
-    var settimana=function(){var g={};["2026-12-28","2026-12-31","2027-01-01","2027-01-02"].forEach(function(x){g[x]=giorno(x);});return g;};
+    var settimana=function(){var g={};["2026-12-28","2026-12-31","2027-01-01","2027-01-02","2027-01-07","2027-01-08"].forEach(function(x){g[x]=giorno(x);});return g;};
     /* v19: mattina 10:30-12, sera 21-22:30 */
     var atteso={"2026-12-28":"SSS"+"....."+"TTTTTT"+"......."+"FFF"+"...",
       "2026-12-31":"TTT"+"....."+"FFFFFF"+".............",
       "2027-01-01":"........."+"SSSS"+"..............",
-      "2027-01-02":"SSS"+"....."+"FFFFFF"+"......."+"SSS"+"..."};
+      /* v20: dopo la consegna, Forense 4,5 h (1 di schemi) e Big data 2,5 */
+      "2027-01-02":"FFFF"+"...."+"TTTTT"+"SS"+"......"+"FFF"+"...",
+      "2027-01-07":"FFFF"+"...."+"TTTTT"+"SS"+"......"+"FFF"+"...",
+      "2027-01-08":"..........................."};
     var confronta=function(g,dove){for(var k in atteso)if(g[k]!==atteso[k])return dove+" il "+k+": "+g[k];return "";};
     try{
       window.Date=F;
@@ -4202,12 +4205,12 @@
         Object.keys(W).forEach(function(dt){W[dt].forEach(function(b){
           for(var k=0;k<b[3];k++)state.cells[P+dt+"."+(b[0]+k)]=[{i:b[1],a:b[2]}];});});
         var dd=JSON.parse(payload());dd.v=v;adopt(dd);return confronta(settimana(),"da v"+v);};
-      var e2=da(SETT_W4,18)||da(SETT_W3,17);
+      var e2=da(SETT_W5,19)||da(SETT_W4,18)||da(SETT_W3,17);
       var rip=Object.keys(state.cells).filter(function(k){return k.indexOf(P+"2026-12-2")===0||k.indexOf(P+"2027-01-0")===0;})
         .some(function(k){return (state.cells[k]||[]).some(function(x){return x&&x.a==="RIP";});});
       var spunte=Object.keys(state.cells).filter(function(k){return (state.cells[k]||[]).some(function(x){return x&&x.done;});}).length;
       esito=spunte?"sono nate "+spunte+" spunte":e1?e1:e2?e2:rip?"c'e' ancora del ripasso":
-        state.v!==19?"versione "+state.v:n0!==n1?"riaprendo si e' rimessa":true;
+        state.v!==20?"versione "+state.v:n0!==n1?"riaprendo si e' rimessa":true;
     }finally{window.Date=Vero;}
     pulisci();apri();
     return esito;});
