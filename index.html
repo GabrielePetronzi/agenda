@@ -2572,7 +2572,7 @@ const SWATCHES=[
    memoria — e senza questo nessuno dei due puo' rispondere. */
 const VERSIONE="26 nov 2026 · k";
 const KEY="piano-6272-v5";
-let state={v:18,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
+let state={v:19,theme:"dark",piano:"LM18",year:1,ctx:"1",from:0,to:6,span:7,dayStart:0,act:"LEZ",brush:null,erase:false,
            exams:[],over:{},q:"",collapsed:{},dayClip:null,semOpen:false,blockClip:null,
            pomConf:null,pomRun:null,pomLog:null,log:{},dayFrom:8,dayTo:24,
            custom:[],cells:{},colors:{},anchor:{},clip:null};
@@ -3737,9 +3737,15 @@ function migrate(d){
      tesina di Forense; il 1 schemi 15-17; sabato e domenica schemi la
      mattina e la sera, tesina di Forense il pomeriggio. Via la settimana di
      v17 dove e' rimasta intatta. */
-  if(d.v>=10&&d.v<=16)moved+=mettiSettimana(SETT_W4);
-  if(d.v===17){moved+=togliSettimana(SETT_W3);moved+=mettiSettimana(SETT_W4);}
-  state.v=18;
+  /* v19: "la sera non faccio piu' di 1 ora e mezza e al mattino vorrei fare
+     almeno 1 ora e mezza". Mattina 10:30-12, sera 21-22:30; il resto come
+     v18. Via la settimana di v17 o v18 dove e' rimasta intatta. */
+  const primaW={17:SETT_W3,18:SETT_W4}[d.v];
+  if(d.v>=10&&d.v<=18){
+    if(primaW)moved+=togliSettimana(primaW);
+    moved+=mettiSettimana(SETT_W5);
+  }
+  state.v=19;
   if(moved)save();
 }
 const FORENSE="c:1014073",PRE_LM18="LM18.1.1.";
@@ -3788,6 +3794,13 @@ const SETT_W4=(()=>{
   return {"2026-12-28":feriale,"2026-12-29":feriale,"2026-12-30":feriale,
     "2026-12-31":[[21,BD,"CLA",3],[29,FORENSE,"CLA",6]],
     "2027-01-01":[[30,FORENSE,"SCH",4]],
+    "2027-01-02":weekend,"2027-01-03":weekend};})();
+const SETT_W5=(()=>{
+  const BD="c:1009070";
+  const feriale=[[21,FORENSE,"SCH",3],[29,BD,"CLA",6],[42,FORENSE,"CLA",3]];
+  const weekend=[[21,FORENSE,"SCH",3],[29,FORENSE,"CLA",6],[42,FORENSE,"SCH",3]];
+  return {"2026-12-28":feriale,"2026-12-29":feriale,"2026-12-30":feriale,
+    "2026-12-31":SETT_W4["2026-12-31"],"2027-01-01":SETT_W4["2027-01-01"],
     "2027-01-02":weekend,"2027-01-03":weekend};})();
 /* mette i blocchi da fare dove c'e' posto e l'ora non e' passata */
 function mettiSettimana(giorni){
